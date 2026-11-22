@@ -554,6 +554,7 @@ select.input-field{font-family:var(--sans);font-size:16px;font-weight:600;paddin
             <div class="span2"><div data-i18n="recRoute" class="m-label">Recommended Route</div><div class="m-val sm" id="k-route">—</div></div>
           </div>
           <div data-i18n="deficitRule" class="formula">Formula: K Deficit (mEq) = (Target K − Current K) × Weight × 0.4. Restores ECF/redistribution need; intracellular pool replenishes over days via oral intake.</div>
+          <div id="k-deficit-note" class="formula hidden"></div>
         </div>
 
         <div id="k-dka-warning" class="hidden alert" role="note">
@@ -826,6 +827,7 @@ const I18N = {
     multiDayNote: "Multi-day plan: full correction Na {cur} → {tgt} takes ~{days} days at ≤8 mEq/L per 24h. Repeat the 24h regimen daily, rechecking Na q4–6h until target reached.",
     severityDeficit: "Severity & Deficit",
     deltaK: "ΔK Target", estDeficit: "Estimated Deficit", recRoute: "Recommended Route",
+    deficitRoundNote: "Deficit is below 1 vial; the regimen rounds up to the minimum {n} mEq (1 vial).",
     deficitRule: "Formula: K Deficit (mEq) = (Target K − Current K) × Weight × 0.4. Restores ECF/redistribution need; intracellular pool replenishes over days via oral intake.",
     cvcRecTitle: "⚠ CENTRAL VENOUS CATHETER (CVC) RECOMMENDED",
     recommendedBadge: "Recommended",
@@ -955,6 +957,7 @@ const I18N = {
     multiDayNote: "Rencana multi-hari: koreksi penuh Na {cur} → {tgt} memerlukan ~{days} hari pada laju ≤8 mEq/L per 24 jam. Ulang regimen 24 jam tiap hari, cek Na ulang tiap 4–6 jam sampai target tercapai.",
     severityDeficit: "Tingkat Keparahan & Defisit",
     deltaK: "ΔK Target", estDeficit: "Estimasi Defisit", recRoute: "Rute yang Direkomendasikan",
+    deficitRoundNote: "Defisit kurang dari 1 vial; regimen dibulatkan ke minimum {n} mEq (1 vial).",
     deficitRule: "Rumus: Defisit K (mEq) = (K Target − K Saat Ini) × Berat Badan × 0.4. Mengisi kebutuhan ECF/redistribusi; pool intraseluler dipulihkan bertahap via asupan oral.",
     cvcRecTitle: "⚠ CENTRAL VENOUS CATHETER (CVC) DIREKOMENDASIKAN",
     recommendedBadge: "Rekomendasi",
@@ -1407,7 +1410,10 @@ function calculateK(rerender=false) {
   badge.className = 'badge ' + sevClass;
   badge.textContent = `${t(sevKey)} · K ${curK}`;
   document.getElementById('k-delta').textContent   = round(delta, 2);
-  document.getElementById('k-deficit').textContent = round(defMid, 0);
+  document.getElementById('k-deficit').textContent = round(deficitRaw, 1);
+  const defNote = document.getElementById('k-deficit-note');
+  defNote.textContent = fill(t('deficitRoundNote'), { n: round(defMid, 0) });
+  defNote.classList.toggle('hidden', !(deficitRaw < defMid));
   document.getElementById('k-route').textContent   = t(routeKey);
 
   // DKA: insulin drives K into cells; hold insulin until K >= 3.3 mEq/L (ADA)
