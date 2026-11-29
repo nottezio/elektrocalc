@@ -887,6 +887,7 @@ const I18N = {
     recCVCSub: "Severe / monitored · high-concentration via CVC",
     naOrderNote: "Total {vol} mL in 24 h. Bags needed: {bags} × 500 mL (stop at {vol} mL). Expected Na rise ≈ {rise} mEq/L.",
     nsShortfall: "Reaching +{goal} with NS alone would need ≈ {need} L — use NaCl 3% if Na must rise.",
+    recRepeatNote: "Estimated deficit is {def} mEq: give 1 bag, recheck K, and repeat only if still low.",
     recSingleNote: "Total dose: {dose} mEq over {dur} h · concentration {conc} mEq/L · rate {rate} mEq/h.",
     recDualNote: "Combined rate ≈ {combined} mEq/h via 2 separate peripheral lines ({rate} mEq/h each). Combined rate is above 10 mEq/h: continuous ECG monitoring required.",
     altSafeNote: "Rate {rate} mEq/h · {dose} mEq total over {dur} h.",
@@ -1017,6 +1018,7 @@ const I18N = {
     recCVCSub: "Berat / termonitor · konsentrasi tinggi via CVC",
     naOrderNote: "Total {vol} mL dalam 24 jam. Botol yang dibutuhkan: {bags} × 500 mL (hentikan pada {vol} mL). Perkiraan kenaikan Na ≈ {rise} mEq/L.",
     nsShortfall: "Untuk naik +{goal} dengan NS saja butuh ≈ {need} L — gunakan NaCl 3% bila Na harus naik.",
+    recRepeatNote: "Estimasi defisit {def} mEq: berikan 1 kantong, cek ulang K, ulangi hanya bila masih rendah.",
     recSingleNote: "Dosis total: {dose} mEq selama {dur} jam · konsentrasi {conc} mEq/L · kecepatan {rate} mEq/jam.",
     recDualNote: "Kecepatan gabungan ≈ {combined} mEq/jam via 2 jalur perifer terpisah ({rate} mEq/jam per jalur). Kecepatan gabungan di atas 10 mEq/jam: wajib pantau EKG kontinu.",
     altSafeNote: "Kecepatan {rate} mEq/j · total {dose} mEq selama {dur} jam.",
@@ -1294,8 +1296,12 @@ function calculateK(rerender=false) {
   const STD  = { mEq: 50, mL: 500, hpb: 8 };   // 100 mEq/L, 6.25 mEq/h (single line peripheral, Indonesian standard)
   const CVC  = { mEq: 20, mL: 100, hpb: 1 };   // 200 mEq/L, 20 mEq/h (usual CVC maximum)
 
+  // Whole bags needed: tolerate up to 10% over a bag so a tiny excess (e.g. 25.2 vs 25 mEq)
+  // does not double the dose. Minimum 1 bag.
+  const bagsFor = (deficit, bagMEq) => Math.max(1, Math.ceil(deficit / bagMEq - 0.1));
+
   const buildSingle = (cfg, deficit) => {
-    const cycles = Math.max(1, Math.ceil(deficit / cfg.mEq));
+    const cycles = bagsFor(deficit, cfg.mEq);
     const conc = (cfg.mEq / cfg.mL) * 1000;
     const rate = cfg.mEq / cfg.hpb;
     return {
@@ -1307,7 +1313,7 @@ function calculateK(rerender=false) {
   };
 
   const buildDual = (cfg, deficit) => {
-    let cycles = Math.max(2, Math.ceil(deficit / cfg.mEq));
+    let cycles = Math.max(2, bagsFor(deficit, cfg.mEq));
     if (cycles % 2 !== 0) cycles += 1;
     const c1 = cycles / 2, c2 = cycles / 2;
     const conc = (cfg.mEq / cfg.mL) * 1000;
@@ -1331,7 +1337,7 @@ function calculateK(rerender=false) {
       recType = 'single'; recCfg = CVC;
       recTitleKey = 'recCVC'; recSubKey = 'recCVCSub';
     } else {
-      const stdCycles = Math.ceil(defMid / STD.mEq);
+      const stdCycles = bagsFor(defMid, STD.mEq);
       if (stdCycles >= 2) {
         recType = 'dual'; recCfg = STD;
         recTitleKey = 'recDualPIV'; recSubKey = 'recDualPIVSub';
@@ -1362,6 +1368,9 @@ function calculateK(rerender=false) {
   // Store state globally for custom rate override
   window._recState = {
     recType, recCfg: { ...recCfg }, defMid,
+    // Mild tier: recommend ONE bag, then recheck K and repeat if still low (no blind multi-bag order).
+    effDef: (sevKey === 'mild' && recCfg === SAFE) ? Math.min(defMid, SAFE.mEq) : defMid,
+    bagsFor,
     isCVC: (recCfg === CVC),
     builders: { single: buildSingle, dual: buildDual }
   };
@@ -1448,10 +1457,12 @@ function renderRecommendedRegimen(hpb) {
   if (s.recType === 'single') {
     document.getElementById('k-rec-single').classList.remove('hidden');
     document.getElementById('k-rec-dual').classList.add('hidden');
-    const r = s.builders.single(cfgCustom, s.defMid);
+    const r = s.builders.single(cfgCustom, s.effDef);
     document.getElementById('k-rec-order').textContent = r.orderString;
     document.getElementById('k-rec-note').textContent =
-      fill(t('recSingleNote'), { dose: round(r.totalDose, 0), dur: round(r.totalTime, 1), conc: round(r.conc, 0), rate: round(r.rate, 1) });
+      fill(t('recSingleNote'), { dose: round(r.totalDose, 0), dur: round(r.totalTime, 1), conc: round(r.conc, 0), rate: round(r.rate, 1) })
+      + (s.effDef < s.defMid && s.bagsFor(s.defMid, cfgCustom.mEq) > 1
+          ? ' ' + fill(t('recRepeatNote'), { def: round(s.defMid, 0) }) : '');
     document.getElementById('k-rec-conc').textContent = round(r.conc, 0);
     document.getElementById('k-rec-rate').textContent = round(r.rate, 1);
     document.getElementById('k-rec-duration').textContent = round(r.totalTime, 1);
@@ -1462,7 +1473,7 @@ function renderRecommendedRegimen(hpb) {
   } else {
     document.getElementById('k-rec-single').classList.add('hidden');
     document.getElementById('k-rec-dual').classList.remove('hidden');
-    const r = s.builders.dual(cfgCustom, s.defMid);
+    const r = s.builders.dual(cfgCustom, s.effDef);
     document.getElementById('k-rec-line1').textContent = r.line1;
     document.getElementById('k-rec-line2').textContent = r.line2;
     document.getElementById('k-rec-dual-note').textContent =
@@ -1481,8 +1492,8 @@ function renderRecommendedRegimen(hpb) {
   const ratePerLine = cfgCustom.mEq / hpb;
   const flowMLh    = cfgCustom.mL / hpb;
   const totalTime  = s.recType === 'dual'
-    ? (Math.ceil(s.defMid / cfgCustom.mEq) / 2) * hpb
-    : Math.ceil(s.defMid / cfgCustom.mEq) * hpb;
+    ? (s.bagsFor(s.effDef, cfgCustom.mEq) / 2) * hpb
+    : s.bagsFor(s.effDef, cfgCustom.mEq) * hpb;
   const defaultHpb = parseInt(document.getElementById('k-custom-hpb').dataset.default, 10);
 
   // Only warn when not using default

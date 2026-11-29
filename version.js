@@ -1,3 +1,3 @@
 // Single source of truth for the app version. Bump on every shipped change (YYYY-MM-DD.N).
-self.APP_VERSION = '2026-11-22.1';
+self.APP_VERSION = '2026-11-29.1';
 self.CACHE_NAME = 'elektrocalc-' + self.APP_VERSION;
