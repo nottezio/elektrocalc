@@ -13,3 +13,9 @@ App-specific limits include weight and eGFR bands, exclusion of prior replacemen
 ## Verification
 
 Run `python smoke.py` with Python Playwright and Chrome installed. Pass an HTTP localhost or HTTPS deployment URL to additionally exercise offline reload. Tests use synthetic cases and do not validate clinical effectiveness.
+
+## Short input workflow
+
+For K and Mg, confirm all listed eligibility criteria explicitly. Numeric weight, eGFR and prior replacement are optional cross-checks. Missing data do not imply normal function or zero prior treatment. IV access and tolerance for the displayed volume require a separate confirmation. The sodium target preview is arithmetic only.
+
+The [Indonesian emergency anaesthesia textbook hosted by Kemenkes](https://kms.kemkes.go.id/contents/1723104772704-BukuAjarAnestesiEmergencydanBedahDarurat1.pdf#page=82) provides clinical context for electrolyte correction, not a national IV preparation standard. The dosing references above remain the basis for the examples.
