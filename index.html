@@ -452,7 +452,8 @@ function render(){
   }
   const yes=['yes',t('Yes','Ya')], no=['no',t('No / unknown','Tidak / belum pasti')]
   if(na){
-    fields+=select('course',t('Onset','Awitan'),[choose,['acute','<48 h'],['chronic',t('≥48 h / unknown','≥48 jam / tidak diketahui')]])
+    fields+=select('rounding',t('Round volume down','Bulatkan volume ke bawah'),[['0',t('Calculated volume','Volume perhitungan')],['25','25 mL'],['50','50 mL'],['100','100 mL']])
+      +select('course',t('Onset','Awitan'),[choose,['acute','<48 h'],['chronic',t('≥48 h / unknown','≥48 jam / tidak diketahui')]])
       +select('volume',t('Volume status','Status volume'),[choose,['low','Hypovolemia'],['eu','Euvolemia'],['high','Hypervolemia']])
       +select('ods',t('High ODS risk?','Risiko ODS tinggi?'),[choose,yes,['low',t('No','Tidak')]])
       +entry('glucose',t('Glucose (mg/dL, optional)','Glukosa (mg/dL, opsional)'),100)
@@ -487,7 +488,7 @@ function arrangeInputs(na,mg){
   more.innerHTML='<summary>'+t('Optional settings','Pengaturan opsional')+'</summary><div class="fields"></div>'
   for(const key of na?['glucose']:mg?['duration']:['mag','duration'])more.lastChild.append($(key).parentElement)
   const main=na?[$('rise').parentElement,$('factor').parentElement,$('baseline').parentElement,
-    $('indicated').parentElement,row('course','volume'),$('ods').parentElement]:
+    $('indicated').parentElement,$('rounding').parentElement,row('course','volume'),$('ods').parentElement]:
     [$('renal').parentElement,row('prior','oral'),row('line','fluid'),...(mg?[$('stock').parentElement]:[])]
   const header=document.createElement('div')
   header.className='sheet-head'
@@ -533,6 +534,7 @@ function update(){
     $('inputs').querySelector('details').hidden=mg&&!adjustable
   }else{
     const model=!emergency&&$('indicated').value==='yes'&&x<130
+    $('rounding').parentElement.hidden=!model
     $('course').closest('.pair').hidden=!model
     $('ods').parentElement.hidden=!model
     $('factor').parentElement.hidden=emergency
@@ -581,8 +583,11 @@ function update(){
   const access=$('line').value.toUpperCase()
   if(!mg){
     const dose=emergency?5:20
-    const ml=dose*25
+    const concentration=40
+    const ml=1000*dose/concentration
+    note+='<br>'+num(dose)+' mEq ÷ '+concentration+' mEq/L × 1000 = '+ml+' mL'
     const hours=emergency?0.5:duration||2
+    note+='<br>'+ml+' mL ÷ '+num(hours)+' h = '+num(ml/hours,1)+' mL/h'
     const text=t('Pharmacy-prepared 0.9% NaCl, 40 mEq/L. Use an infusion pump and continuous ECG. Never IV push. Reassess ECG at completion and K every 2–4 h during acute correction.','NaCl 0,9% dari farmasi, 40 mEq/L. Gunakan pompa infus dan EKG kontinu. Dilarang IV push. Evaluasi EKG saat selesai dan K tiap 2–4 jam selama koreksi akut.')
     return finish(heading,flag,note,iv('KCl '+dose+' mEq',ml,hours,num(dose/hours,2)+' mEq/h',access),text+' '+(emergency?t('AAFP initial monitored dose for severe manifestations. Volume derived from concentration. Stop at 125 mL.','Dosis awal terpantau AAFP untuk manifestasi berat. Volume dihitung dari konsentrasi. Hentikan pada 125 mL.'):t('One premixed bag, then reassess.','Satu kantong premiks, lalu evaluasi ulang.')))
   }
@@ -595,6 +600,8 @@ function update(){
   const hours=adjustable&&duration?duration:standard
   const ml=grams===5?250:100
   const stock=+$('stock').value
+  if(stock)note+='<br>'+grams+' g ÷ '+num(stock/100)+' g/mL = '+num(grams*100/stock)+' mL MgSO₄'
+  note+='<br>'+ml+' mL ÷ '+hours+' h = '+num(ml/hours,1)+' mL/h'
   const draw=stock?num(grams*100/stock)+' mL MgSO₄ '+stock+'%':t('Select stock strength to calculate draw volume.','Pilih kadar sediaan untuk menghitung volume obat.')
   return finish(heading,flag,note,iv('MgSO₄ '+grams+' g',ml,hours,num(grams/hours,3)+' g/h',access),
     draw+' · ≈ '+grams*4+' mmol Mg²⁺. '+t('Dilute with 0.9% NaCl to final volume. Monitor BP, respiration, ECG and repeat Mg after infusion. Excludes torsades and obstetric treatment.','Encerkan dengan NaCl 0,9% hingga volume akhir. Pantau TD, napas, EKG dan ulang Mg setelah infus. Tidak berlaku untuk torsades atau terapi obstetri.')+(loading?t(' Initial loading only. Review immediately for follow-on infusion.',' Hanya dosis awal. Segera evaluasi kebutuhan infus lanjutan.'):''))
@@ -622,7 +629,7 @@ function finish(title,flag,note,grid,body){
   const model=tab==='na'&&values.length===4
   const oral=values[0]==='PO'
   const line=model?'NaCl 3% · '+values[1]+' / 24 h':oral?values[1]+' PO · '+values[2]:
-    values[0]+(tab==='na'?' ':' · NaCl '+num(0.9)+'% · ')+values[1]+' / '+values[4]
+    values[0]+(tab==='na'?' ':' · NaCl '+num(0.9)+'% · '+t('final ','total '))+values[1]+' / '+values[4]
   const heading=model?t('Volume model','Simulasi volume'):t('What to give','Terapi')
   const sub=model?t('Mean rate','Rata-rata')+' · '+values[3]:oral?t('Daily total','Total harian')+' · '+values[3]:
     values[2]+' · '+values[5]+' · '+values[3]
@@ -662,22 +669,28 @@ function sodium(x,rise,emergency,flag,pause){
       t('ESE first bolus. Ready-to-use 3% saline, no dilution. Stop at 150 mL. Recheck Na and symptoms at 20 min. Initial goal +5 mEq/L. No automatic repeat.','Bolus pertama ESE. NaCl 3% siap pakai tanpa pengenceran. Hentikan pada 150 mL. Ulang Na dan evaluasi gejala pada menit ke-20. Target awal +5 mEq/L. Jangan ulang otomatis.'))
   }
   if(x<=105)return pause(t('Very high ODS risk. Immediate specialist assessment.','Risiko ODS sangat tinggi. Segera evaluasi spesialis.'))
-  if(!(goal>x&&goal<=145&&kg>=30&&kg<=250&&factor))return pause(note+'<br>'+t('Verify target, weight (30–250 kg) and estimated body water.','Periksa target, berat (30–250 kg) dan perkiraan air tubuh.'))
+  if(!(goal>x&&goal<=145))return pause(t('Check eventual target.','Periksa target akhir.'))
   const change=Math.min(goal-x,rise)
   const title=t('24-hour goal','Target 24 jam')+' · '+num(x+change)+' mEq/L'
   note+=' → '+num(x+change)+' (+'+num(change)+') · '+t('Eventual goal','Target akhir')+' '+num(goal)
   if(!indicated||!$('course').value||!$('volume').value||!$('ods').value||x>=130)
     return show(title,note,'<p>'+t('Treat the cause. For a 3% model confirm onset, volume status, ODS risk and independent indication. Model excluded for mild cases.','Atasi penyebab. Untuk simulasi 3%, pastikan awitan, status volume, risiko ODS dan indikasi. Simulasi tidak berlaku untuk kasus ringan.')+'</p>'+refs())
+  if(!(kg>=30&&kg<=250&&factor))return show(title,note,t('For volume, check weight (30–250 kg) and body water.','Untuk volume, periksa berat (30–250 kg) dan air tubuh.'))
   const water=kg*factor
   const ml=1000*water*change/(513-x-change)
+  const step=+$('rounding').value
+  const selected=step?step*Math.floor(ml/step):ml
+  if(selected<0.1)return show(title,note,t('Volume below rounding step. Choose a smaller step or calculated volume.','Volume di bawah kelipatan. Pilih kelipatan lebih kecil atau volume perhitungan.'))
+  const predicted=(513-x)*selected/(1000*water+selected)
+  note+='<br>'+t('Calculated','Hasil hitung')+' '+num(ml,1)+' mL · '+t('Projected','Prediksi')+' +'+num(predicted)+' → '+num(x+predicted)+' mEq/L'
   const options=[...new Set([25,50,100].map(step=>step*Math.floor(ml/step)))].filter(Boolean)
   const rows=options.map(v=>{
     const d=(513-x)*v/(1000*water+v)
-    return '<tr><td>'+v+' mL</td><td>+'+num(d)+'</td><td>'+num(x+d)+'</td><td>'+num(v/24,1)+'</td></tr>'
+    return '<tr><td>'+v+' mL</td><td>+'+num(d)+'</td><td>'+num(x+d)+'</td><td>'+num(v/24,2)+'</td></tr>'
   }).join('')
   const risk=$('ods').value==='yes'?t('High ODS risk','Risiko ODS tinggi'):$('course').selectedOptions[0].text
   finish(title,flag,note+'<br>'+risk+' · '+$('volume').selectedOptions[0].text,
-    metrics([[t('Model only','Simulasi'),'NaCl 3%'],[t('Estimated volume','Estimasi volume'),num(ml,1)+' mL'],[t('Horizon','Periode'),'24 h'],[t('Mean rate','Laju rata-rata'),num(ml/24,1)+' mL/h']]),
+    metrics([[t('Model only','Simulasi'),'NaCl 3%'],[t('Selected volume','Volume terpilih'),num(selected,1)+' mL'],[t('Horizon','Periode'),'24 h'],[t('Mean rate','Laju rata-rata'),num(selected/24,2)+' mL/h']]),
     t('Undiluted. Model assumes no other gains or losses. Check Na at least every 4 h during ongoing 3% infusion and sooner with diuresis. Recalculate from repeat labs.','Tanpa pengenceran. Simulasi mengabaikan asupan dan kehilangan lain. Periksa Na minimal tiap 4 jam selama infus 3%, lebih sering bila diuresis meningkat. Hitung ulang berdasarkan lab.')+
     '</p><table><thead><tr><th>NaCl</th><th>ΔNa</th><th>Na₂₄</th><th>mL/h</th></tr></thead><tbody>'+rows+'</tbody></table><p class="ref">TBW ≈ '+num(water)+' L · V (mL) = 1000 × TBW × ΔNa / (513 − Na₂₄)')
 }
