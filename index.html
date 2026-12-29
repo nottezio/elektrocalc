@@ -295,6 +295,28 @@ input[type=range]{width:100%;accent-color:var(--shell)}
 dialog{margin:auto;width:min(92%,520px);padding:24px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:12px}
 dialog a{display:block;color:inherit;text-decoration:underline;margin:12px 0}
 @media(max-width:520px){.tab{font-size:13px;padding-inline:2px}.pair{grid-template-columns:1fr}}
+body[data-calc=mg]{--accent:var(--iso);--shell:#176344;--accent-tint:var(--ok-tint)}
+.wrap{max-width:1240px}
+@media(min-width:1000px){.grid{grid-template-columns:410px minmax(0,1fr)}}
+.input-field{height:43px;font-size:17px}
+#inputs{gap:11px}
+#inputs .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#result{overflow-wrap:anywhere}
+#result h2{color:var(--accent)}
+#result a{color:var(--accent);text-decoration:underline}
+.flag{background:var(--crit-tint);color:var(--crit-ink);padding:10px;font-weight:700}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;border:1px solid var(--rule);background:var(--rule);margin:16px 0}
+.metrics div{padding:12px;background:var(--paper-2);font-size:14px;color:var(--ink-2)}
+.metrics b{display:block;color:var(--ink);font:600 clamp(16px,2vw,22px) var(--mono);margin-top:4px}
+.metrics div:last-child{background:var(--accent-tint)}
+.metrics div:last-child b{color:var(--accent)}
+#result small{display:block;color:var(--ink-2);margin-top:12px}
+#result table{width:100%;text-align:left;border-collapse:collapse;font:14px var(--mono)}
+#result th,#result td{padding:8px 3px;border-bottom:1px solid var(--rule)}
+#result .btn{margin-top:14px}
+#result summary{cursor:pointer;font-weight:600}
+#inputs .btn{width:100%}
+@media(max-width:480px){.metrics div{padding:8px}.metrics b{font-size:15px}.answer{padding:12px}}
 </style>
 </head>
 <body data-calc="na">
@@ -305,7 +327,7 @@ dialog a{display:block;color:inherit;text-decoration:underline;margin:12px 0}
       <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="1.5" width="14" height="4" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 6.5h18a2 2 0 0 1 2 2V24a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6V8.5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 12.5h22" stroke="currentColor" stroke-width="2"/><path d="M9.5 21h3l1.6-4 2.4 7.5 1.8-5h4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <div style="min-width:0">
         <h1 data-i18n="title">ElektroCalc</h1>
-        <p data-i18n="subtitle">Na⁺ · K⁺ · Mg²⁺</p>
+        <p data-i18n="subtitle">v2.0 · Adult electrolyte replacement</p>
       </div>
     </div>
     <div class="bar-actions">
@@ -378,6 +400,8 @@ function select(id,label,items){
   return field(id,label,`<select class="input-field" name="${id}" id="${id}">${items.map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>`)
 }
 function render(){
+  document.body.dataset.calc=tab
+  document.querySelector('.brand p').textContent='v2.0 · '+t('Adult electrolyte replacement','Koreksi elektrolit dewasa')
   document.documentElement.lang=lang
   themeLabel()
   $('close').textContent=t('Close','Tutup')
@@ -388,9 +412,9 @@ function render(){
   const na=tab==='na', mg=tab==='mg'
   const choose=['',t('Choose…','Pilih…')]
   let fields=entry('current',t('Current level','Kadar saat ini')+(mg?'':' (mEq/L)'),na?118:mg?0.55:2.9)
-  if(mg) fields+=select('unit',t('Lab unit','Satuan lab'),[choose,['mmol','mmol/L'],['mg','mg/dL']])
+  if(mg) fields+=select('unit',t('Lab unit','Satuan lab'),[choose,['mmol','mmol/L'],['mg','mg/dL'],['meq','mEq/L']])
   const danger=na?t('Seizures or reduced consciousness','Kejang atau kesadaran menurun'):t('ECG changes, arrhythmia or severe symptoms','Perubahan EKG, aritmia, atau gejala berat')
-  fields+=select('status',t('Clinical assessment','Penilaian klinis'),[choose,['urgent',na?t('Severe symptoms','Gejala berat'):t('ECG / severe symptoms','EKG abnormal / gejala berat')],['stable',t('Stable, no symptoms','Stabil, tanpa gejala')],['other',t('Other symptoms or uncertain','Gejala lain atau belum pasti')]])
+  fields+=select('status',t('Clinical assessment','Penilaian klinis'),[choose,['urgent',na?t('Severe symptoms','Gejala berat'):t('ECG / severe · stable BP','EKG / berat · TD stabil')],['stable',t('Stable, no symptoms','Stabil, tanpa gejala')],['unstable',t('Unstable / resuscitation','Tidak stabil / resusitasi')],['other',t('Other symptoms or uncertain','Gejala lain atau belum pasti')]])
   fields+='<div class="ref">'+danger+' → '+t('urgent assessment','evaluasi segera')+'</div>'
   if(na){
     fields+=entry('goal',t('Eventual goal (mEq/L)','Target akhir (mEq/L)'),135,135)
@@ -403,8 +427,24 @@ function render(){
     fields+=select('renal',t('Kidney function and urine output','Fungsi ginjal dan produksi urine'),[choose,['ok',t('Both normal','Keduanya normal')],['risk',t('Impaired or uncertain','Terganggu atau belum pasti')]])
       +select('oral',t('Can take oral treatment?','Bisa menerima obat oral?'),[choose,['yes',t('Yes','Ya')],['no',t('No','Tidak')]])
   }
-  $('inputs').innerHTML='<h2 class="h2">'+t('Patient details','Data pasien')+'</h2>'+fields+'<button class="btn btn-ghost" type="button" onclick="render()">'+t('Clear patient','Hapus data pasien')+'</button>'
-  $('scope').innerHTML=t('Adults only. For clinical review. Verify with local protocols before treatment.','Khusus dewasa. Untuk tinjauan klinis. Periksa protokol setempat sebelum terapi.')+' <button type="button" style="color:inherit;text-decoration:underline;background:none;border:none" onclick="openHelp()">'+t('Sources','Referensi')+'</button>'
+  const yes=['yes',t('Yes','Ya')], no=['no',t('No / unknown','Tidak / belum pasti')]
+  if(na){
+    fields+=select('course',t('Onset','Awitan'),[choose,['acute','<48 h'],['chronic',t('≥48 h / unknown','≥48 jam / tidak diketahui')]])
+      +select('volume',t('Volume status','Status volume'),[choose,['low','Hypovolemia'],['eu','Euvolemia'],['high','Hypervolemia']])
+      +select('ods',t('High ODS risk?','Risiko ODS tinggi?'),[choose,yes,['low',t('No','Tidak')]])
+      +entry('glucose',t('Glucose (mg/dL, optional)','Glukosa (mg/dL, opsional)'),100)
+      +select('indicated',t('3% NaCl independently indicated?','Indikasi NaCl 3% terkonfirmasi?'),[choose,yes,no])
+  }else{
+    fields+='<div class="pair">'+entry('weight',t('Weight (kg)','Berat (kg)'),60)+entry('egfr','eGFR (mL/min/1.73 m²)',90)+'</div>'
+    if(!mg) fields+=entry('mag',t('Mg (mg/dL, optional)','Mg (mg/dL, opsional)'),2)
+    fields+=entry('prior',t('Already given in 24 h','Sudah diberikan dalam 24 jam')+(mg?' (g MgSO₄)':' (mEq K⁺)'),0)
+      +select('line',t('IV access','Akses IV'),[choose,['piv','Peripheral IV'],['cvc','Central IV'],['none',t('None','Tidak ada')]])
+      +select('fluid',t('Can tolerate infusion volume?','Volume infus dapat ditoleransi?'),[choose,yes,no])
+    if(mg) fields+=select('stock',t('MgSO₄ stock (w/v)','Sediaan MgSO₄ (b/v)'),[choose,...[10,20,40,50].map(v=>[v,v+'%'])])
+  }
+  if(!na)fields+=select('duration',t('Routine IV duration · where eligible','Durasi IV rutin · bila sesuai'),[['auto',t('Protocol default','Standar protokol')],...(mg?[4,6,8,12,24]:[2,3,4]).map(h=>[h,h+' h'])])
+  $('inputs').innerHTML='<h2 class="h2">'+t('Patient details','Data pasien')+'</h2>'+fields+'<div class="pair"><button class="btn btn-primary" type="submit">'+t('Calculate','Hitung')+'</button><button class="btn btn-ghost" type="button" onclick="render()">'+t('Clear patient','Reset')+'</button></div>'
+  $('scope').innerHTML=t('Adult reference examples · Not independently clinically validated. Verify protocol, preparation and pump settings before use.','Contoh referensi dewasa · Belum divalidasi klinis secara independen. Verifikasi protokol, sediaan dan pengaturan pompa sebelum digunakan.')+' <button type="button" style="color:inherit;text-decoration:underline;background:none;border:none" onclick="openHelp()">'+t('Sources','Referensi')+'</button>'
   update()
 }
 function read(id){
@@ -412,10 +452,7 @@ function read(id){
   return /^\d+(?:[.,]\d+)?$/.test(s)?Number(s.replace(',','.')):NaN
 }
 function show(title,body='',extra=''){
-  const expanded = !!document.querySelector('#result details[open]')
   $('result').innerHTML='<h2 class="h2">'+title+'</h2>'+(body?'<p>'+body+'</p>':'')+extra
-  const details=document.querySelector('#result details')
-  if(details && expanded) details.open=true
 }
 function update(){
   const na=tab==='na', mg=tab==='mg', status=$('status').value
@@ -423,50 +460,144 @@ function update(){
   if(na) $('delta').textContent='+'+num(rise)+' mEq/L'
   $('notes').innerHTML=na?t('Why stop at +6?','Mengapa hanya sampai +6?'):t('What to check','Yang perlu diperiksa')
   $('notes').innerHTML='<b>'+$('notes').innerHTML+'</b><p style="margin-top:8px">'+(na?t('A limit is not a goal. For high risk of osmotic demyelination, aim for 4–6 and avoid exceeding 8 mEq/L in any 24 hours. Check sodium frequently and track urine output. Potassium replacement and water loss can accelerate the rise.','Batas bukan target. Bila risiko demielinisasi osmotik tinggi, targetkan 4–6 dan jangan melebihi 8 mEq/L dalam setiap 24 jam. Pantau natrium secara berkala dan catat produksi urine. Koreksi kalium dan kehilangan air dapat mempercepat kenaikan.'):mg?t('Check potassium, calcium and kidney function. Recheck magnesium after each IV dose.','Periksa kalium, kalsium, dan fungsi ginjal. Periksa ulang magnesium setelah setiap dosis IV.'):t('Check ECG, magnesium, kidney function and ongoing losses. Recheck potassium before further replacement. Never give IV potassium by direct push.','Periksa EKG, magnesium, fungsi ginjal, dan kehilangan kalium yang berlanjut. Periksa ulang kalium sebelum dosis berikutnya. Jangan berikan kalium melalui suntikan IV langsung.'))+'</p>'
-  const x=read('current')
-  const level=mg?($('unit').value==='mg'?x/2.4305:$('unit').value?x:NaN):x
-  const urgent=status==='urgent'||(level>0 && (mg?level<0.5:na?level<=105:level<=2.5))
-  for(const el of $('inputs').querySelectorAll('#status, #goal, #weight, #factor, #baseline, #renal, #oral, #rise')){
-    if(el.id!=='status') el.parentElement.hidden=urgent||status==='other'
+  const raw=read('current')
+  const unit=mg?$('unit').value:''
+  const x=!mg?raw:unit==='mg'?raw/2.4305:unit==='meq'?raw/2:unit?raw:NaN
+  if(na)$('notes').innerHTML+='<p>'+t('High risk includes Na ≤105, hypokalemia, alcohol use disorder, malnutrition or advanced liver disease.','Risiko tinggi mencakup Na ≤105, hipokalemia, gangguan penggunaan alkohol, malnutrisi atau penyakit hati lanjut.')+'</p>'
+  else $('notes').innerHTML+='<p>'+t('Standard examples assume stable circulation, normal renal function, 40–150 kg, eGFR 60–200 and no replacement in 24 h. These are app limits. Excludes DKA, dialysis, refeeding and obstetric emergencies.','Contoh standar untuk sirkulasi stabil, ginjal normal, 40–150 kg, eGFR 60–200 dan tanpa koreksi dalam 24 jam. Ini batas aplikasi. Tidak untuk KAD, dialisis, refeeding atau kegawatan obstetri.')+'</p>'
+  const emergency=status==='urgent'
+  const alert=emergency||status==='unstable'||(x>0&&(na?x<=105:mg?x<0.5:x<=2.5))
+  $('inputs').querySelector('.ref').classList.toggle('flag',alert)
+  const flag=alert?'<p class="flag">'+t('Urgent · monitored hospital care now','Segera · penanganan di rumah sakit dengan pemantauan')+'</p>':''
+  const label=mg?'Mg²⁺':na?'Na⁺':'K⁺'
+  const valid=Number.isFinite(x)&&x>0
+  const value=valid?label+' '+num(x,4)+(mg?' mmol/L':' mEq/L'):label
+  const high=na?135:mg?0.7:3.5
+  const grade=x<(na?125:mg?0.5:2.5)?t('Severe','Berat'):!mg&&x<(na?130:3)?t('Moderate','Sedang'):t('Mild','Ringan')
+  const heading=valid&&x<high?value+' · '+grade:value
+  const pause=msg=>show(heading,'',flag+'<p>'+msg+'</p>'+refs())
+  if(status==='unstable')return pause(t('Activate emergency response. Routine replacement is inappropriate during resuscitation.','Aktifkan tim resusitasi. Regimen rutin tidak berlaku saat resusitasi.'))
+  if(!valid)return pause(t('Enter a positive serum concentration and confirm units.','Masukkan kadar serum positif dan pastikan satuan.'))
+  if(x>=high)return pause(t('Outside the low electrolyte pathway. Check for elevated levels.','Di luar rentang defisiensi. Periksa kemungkinan kadar tinggi.'))
+  if(raw>=1000||x< (na?80:mg?0.05:1))return pause(t('Critical or implausible value. Verify units and obtain urgent clinical assessment.','Nilai kritis atau tidak wajar. Periksa satuan dan segera evaluasi klinis.'))
+  if(!status||status==='other')return pause(t('Confirm symptoms and hemodynamic stability before choosing a regimen.','Pastikan gejala dan stabilitas hemodinamik sebelum memilih regimen.'))
+  const kg=read('weight')
+  if(na)return sodium(x,rise,emergency,flag,pause)
+  const goal=mg?0:read('goal')
+  if(!mg&&!(goal>=3.5&&goal<=5))return pause(t('Verify K target (3.5–5).','Periksa target K (3,5–5).'))
+  const prior=read('prior'), gfr=read('egfr')
+  const oral=!emergency&&(mg?x>=0.5:x>2.5)&&$('oral').value==='yes'
+  const duration=Number($('duration').value)||0
+  let note=mg?num(raw,4)+' '+$('unit').selectedOptions[0].text+' ≈ '+num(x,4)+' mmol/L':
+    'ΔK +'+num(goal-x)+' mEq/L · '+t('Serum gap only. Dose is selected by clinical pathway.','Selisih kadar serum. Dosis mengikuti jalur klinis.')
+  if(!mg&&$('mag').value){
+    if(!(read('mag')>0))return pause(t('Verify Mg.','Periksa Mg.'))
+    if(read('mag')<0.7*2.4305)note+=' '+t('Low Mg may impair K correction. Assess concurrently.','Mg rendah dapat menghambat koreksi K. Evaluasi bersamaan.')
   }
-  if(urgent && na && status!=='urgent') return show(t('Very low sodium. Seek urgent specialist care.','Natrium sangat rendah. Segera konsultasi spesialis.'))
-  if(urgent)
-    return show(t('Urgent hospital assessment','Segera evaluasi di rumah sakit'),na?t('Use the emergency hyponatremia protocol now. Do not wait for a 24-hour calculation.','Segera gunakan protokol hiponatremia darurat. Jangan menunggu perhitungan 24 jam.'):t('Start cardiac monitoring and obtain immediate clinical review for IV replacement. Follow the hospital protocol.','Mulai pemantauan jantung dan segera minta evaluasi klinis untuk koreksi IV. Ikuti protokol rumah sakit.'))
-  if(status==='other') return show(t('Assess symptoms now','Segera evaluasi gejala'),t('Routine estimates are unavailable until urgency is assessed.','Tentukan urgensi sebelum menghitung koreksi rutin.'))
-  if(!Number.isFinite(level)||level<=0) return show(t('Enter a positive lab value','Masukkan hasil lab positif')+(mg?t(' and select its unit',' dan pilih satuannya'):''))
-  if(level>=(na?135:mg?0.7:3.5)) return show(t('Outside the low-level pathway','Di luar rentang kadar rendah'),t('Check the unit and lab range. High values may need urgent care.','Periksa satuan dan rentang lab. Kadar tinggi mungkin membutuhkan penanganan segera.'))
-  if(!status) return show(t('Check symptoms first','Periksa gejala dahulu'))
-  if(na) return sodium(level,rise)
-  if($('renal').value==='risk') return show(t('Review kidney function before dosing','Evaluasi fungsi ginjal sebelum menentukan dosis'),t('Seek specialist advice. Replacement may accumulate.','Konsultasikan dengan spesialis. Elektrolit dapat terakumulasi.'))
-  if(!$('renal').value||!$('oral').value) return show(t('Confirm kidney function and oral access','Pastikan fungsi ginjal dan kemampuan minum obat'))
-  if($('oral').value==='no') return show(t('Review IV treatment in hospital','Evaluasi terapi IV di rumah sakit'),t('Use the monitored local protocol.','Ikuti protokol setempat dengan pemantauan.'))
-  if(mg) return show(t('Consider oral magnesium','Pertimbangkan magnesium oral'),t('Mild deficiency. NHS SPS lists 10–24 mmol of elemental magnesium per day in divided doses. Check the amount per tablet.','Defisiensi ringan. NHS SPS mencantumkan 10–24 mmol magnesium elemental per hari dalam dosis terbagi. Periksa kandungan tiap tablet.'),'<strong>Mg ≈ '+num(level,4)+' mmol/L</strong>')
-  const goal=read('goal')
-  if(!(goal>=3.5&&goal<=5)) return show(t('Check goal (3.5–5 mEq/L)','Periksa target (3,5–5 mEq/L)'))
-  show(t('Oral potassium is preferred','Utamakan kalium oral'),t('The gap in blood potassium cannot tell you how many mEq to give. Choose a dose using the local protocol and repeat labs.','Selisih kadar kalium darah tidak menentukan dosis dalam mEq. Gunakan protokol setempat dan periksa ulang kadar kalium.'),'<strong>'+num(level)+' → '+num(goal)+' (+'+num(goal-level)+') mEq/L</strong>')
+  if($('renal').value==='risk'||gfr<60||prior>0||kg<40||kg>150)
+    return pause(t('Individualize dosing. Review renal clearance, body size, previous replacement and repeat labs before another dose.','Sesuaikan dosis. Tinjau fungsi ginjal, berat, terapi sebelumnya dan hasil lab terbaru sebelum dosis berikutnya.'))
+  if(!(kg>=40&&kg<=150&&gfr>=60&&gfr<=200&&prior===0&&$('renal').value==='ok'))
+    return pause(note+'<br>'+t('Confirm normal renal function, urine output, weight, eGFR and prior dose (enter 0 if none).','Pastikan fungsi ginjal dan diuresis normal, berat, eGFR dan dosis sebelumnya (isi 0 bila belum).'))
+  if(!emergency&&(mg?x>=0.5:x>2.5)&&!$('oral').value)return pause(t('Check oral tolerance first.','Periksa toleransi oral.'))
+  if(oral)return finish(heading,flag,note,metrics([
+    [t('Route','Rute'),'PO'],[t('Per dose','Per dosis'),mg?'Mg²⁺ 5 mmol':'KCl 24 mEq'],
+    [t('Frequency','Frekuensi'),mg||x>=3?t('Twice daily','2× sehari'):t('3 times daily','3× sehari')],
+    [t('Daily total','Total harian'),mg?'10 mmol':x>=3?'48 mEq':'72 mEq']
+  ]),t('Example within NHS SPS oral ranges. Give with food. Review labs before continuing. No IV dilution or pump.','Contoh dalam rentang oral NHS SPS. Berikan bersama makanan. Tinjau lab sebelum melanjutkan. Tanpa pengenceran IV atau pompa.'))
+  if(!['piv','cvc'].includes($('line').value)||$('fluid').value!=='yes')
+    return pause(note+'<br>'+t('IV pathway. Confirm access and fluid tolerance. Fluid restriction requires separate review.','Jalur IV. Pastikan akses dan toleransi cairan. Restriksi cairan perlu evaluasi khusus.'))
+  if(duration&&(emergency||(mg&&x>=0.6)))return pause(t('Fixed interval. Select protocol default.','Interval tetap. Pilih standar protokol.'))
+  const access=$('line').value.toUpperCase()
+  if(!mg){
+    const dose=emergency?5:20
+    const ml=dose*25
+    const hours=emergency?0.5:duration||2
+    const text=t('Pharmacy-prepared 0.9% NaCl, 40 mEq/L. Use an infusion pump and continuous ECG. Never IV push. Reassess ECG at completion and K every 2–4 h during acute correction.','NaCl 0,9% dari farmasi, 40 mEq/L. Gunakan pompa infus dan EKG kontinu. Dilarang IV push. Evaluasi EKG saat selesai dan K tiap 2–4 jam selama koreksi akut.')
+    return finish(heading,flag,note,iv('KCl '+dose+' mEq',ml,hours,num(dose/hours,2)+' mEq/h',access),text+' '+(emergency?t('AAFP initial monitored dose for severe manifestations. Volume derived from concentration. Stop at 125 mL.','Dosis awal terpantau AAFP untuk manifestasi berat. Volume dihitung dari konsentrasi. Hentikan pada 125 mL.'):t('One premixed bag, then reassess.','Satu kantong premiks, lalu evaluasi ulang.')))
+  }
+  // Galway lower-end examples, with 5 g selected within the 4–8 g band.
+  const loading=emergency&&x<0.4
+  const [grams,standard]=loading?[1,1]:emergency||x<0.4?[5,12]:x<0.6?[2,4]:[1,1]
+  const adjustable=!emergency&&x<0.6
+  if(adjustable&&duration&&(duration<standard||duration>(x<0.4?24:12)))
+    return pause(t('Select the default or a duration within','Pilih standar atau durasi dalam rentang')+(x<0.4?' 12–24 h':' 4–12 h'))
+  const hours=adjustable&&duration?duration:standard
+  const ml=grams===5?250:100
+  const stock=+$('stock').value
+  const draw=stock?num(grams*100/stock)+' mL MgSO₄ '+stock+'%':t('Select stock strength to calculate draw volume.','Pilih kadar sediaan untuk menghitung volume obat.')
+  return finish(heading,flag,note,iv('MgSO₄ '+grams+' g',ml,hours,num(grams/hours,3)+' g/h',access),
+    draw+' · ≈ '+grams*4+' mmol Mg²⁺. '+t('Dilute with 0.9% NaCl to final volume. Monitor BP, respiration, ECG and repeat Mg after infusion. Excludes torsades and obstetric treatment.','Encerkan dengan NaCl 0,9% hingga volume akhir. Pantau TD, napas, EKG dan ulang Mg setelah infus. Tidak berlaku untuk torsades atau terapi obstetri.')+(loading?t(' Initial loading only. Review immediately for follow-on infusion.',' Hanya dosis awal. Segera evaluasi kebutuhan infus lanjutan.'):''))
 }
-function sodium(x,rise){
-  const goal=read('goal'), kg=read('weight'), factor=+$('factor').value
-
-  if(!(goal>x&&goal<=145)) return show(t('Choose a higher eventual goal up to 145','Pilih target akhir yang lebih tinggi hingga 145'))
+function metrics(items){
+  return '<div class="metrics">'+items.map(([name,value])=>'<div>'+name+'<b>'+value+'</b></div>').join('')+'</div>'
+}
+function iv(dose,ml,hours,rate,access){
+  return metrics([[t('Initial dose','Dosis awal'),dose],[t('Final volume','Volume akhir')+' · '+(tab==='na'?t('undiluted','tanpa pengenceran'):'NaCl '+num(0.9)+'%'),ml+' mL'],
+    [t('Access','Akses'),access],[tab==='na'?t('Sodium load','Beban natrium'):t('Delivery','Laju obat'),rate],
+    [t('Duration','Durasi'),hours<1?num(hours*60)+' min':hours+' h'],[t('Pump','Pompa'),num(ml/hours,1)+' mL/h']])
+}
+function refs(){
+  const sources={
+    k:[['AAFP','https://www.aafp.org/afp/2023/0100/potassium-disorders-hypokalemia'],['NHS SPS','https://sps.nhs.uk/articles/hypokalaemia/'],['Galway IV','https://www.medinfogalway.ie/index.php/ivguides/potassium-chloride-intravenous-infusion-adults']],
+    mg:[['Galway IV','https://www.medinfogalway.ie/index.php/ivguides/magnesium-sulphate-intravenous-adults'],['NHS SPS · PO','https://sps.nhs.uk/articles/treating-acute-hypomagnesaemia-in-adults/']],
+    na:[['ESE','https://academic.oup.com/ejendo/article/170/3/G1/6668028'],['Sterns et al.','https://pmc.ncbi.nlm.nih.gov/articles/PMC10843202/'],['Katz','https://pmc.ncbi.nlm.nih.gov/articles/PMC7479837/'],['TBW','https://pmc.ncbi.nlm.nih.gov/articles/PMC5760509/']]
+  }
+  return '<small>'+sources[tab].map(([label,url])=>'<a target="_blank" rel="noopener" href="'+url+'">'+label+'</a>').join(' · ')+'</small>'
+}
+function finish(title,flag,note,grid,body){
+  show(title,'',flag+'<p>'+note+'</p>'+grid+'<p>'+body+'</p>'+refs()+
+    '<button type="button" class="btn btn-ghost" id="copy">'+t('Copy clinical summary','Salin ringkasan klinis')+'</button>')
+  $('copy').onclick=async e=>{
+    const button=e.currentTarget
+    try{
+      await navigator.clipboard.writeText('ElektroCalc v2.0 · '+$('scope').innerText+'\n'+$('result').innerText.split(button.innerText)[0]+'\n'+$('notes').innerText)
+      button.textContent=t('Copied','Tersalin')
+    }catch{button.textContent=t('Clipboard unavailable','Papan klip tidak tersedia')}
+  }
+}
+function sodium(x,rise,emergency,flag,pause){
+  const kg=read('weight'), factor=+$('factor').value, goal=read('goal')
+  const glucose=read('glucose')
+  let note='Na⁺ '+num(x)+' mEq/L'
+  if($('glucose').value){
+    if(!(glucose>0&&glucose<2000))return pause(t('Verify glucose.','Periksa glukosa.'))
+    const corrected=x+Math.max(0,glucose-100)*0.016
+    note+=' · Katz ≈ '+num(corrected)+' mEq/L'
+    if(corrected>=135||glucose>=250)return pause(note+'<br>'+t('Assess hyperglycemia and tonicity before saline selection.','Evaluasi hiperglikemia dan tonisitas sebelum memilih cairan.'))
+  }
+  if($('baseline').value==='no')return pause(t('Review previous 24 h correction and 48 h trend before more saline.','Tinjau koreksi 24 jam sebelumnya dan tren 48 jam sebelum terapi lanjutan.'))
+  if($('baseline').value!=='yes')return pause(note+'<br>'+t('Confirm hypotonicity and treatment history.','Konfirmasi hipotonisitas dan riwayat terapi.'))
+  const indicated=$('indicated').value==='yes'
+  if(emergency){
+    if(!indicated||x>=130)return pause(t('Urgently confirm severe symptoms are due to hypotonic hyponatremia and verify the indication for 3% saline.','Segera konfirmasi gejala berat akibat hiponatremia hipotonik dan indikasi NaCl 3%.'))
+    if(!(kg>=50&&kg<=100))return pause(t('Verify weight. Outside the standard adult example, use specialist weight-based assessment.','Periksa berat. Di luar contoh dewasa standar, perlu penilaian spesialis berdasarkan berat.'))
+    return finish(t('Severe symptoms · first infusion','Gejala berat · infus pertama'),flag,note,
+      iv('NaCl 3%',150,1/3,'77 mEq Na⁺','IV'),
+      t('ESE first bolus. Ready-to-use 3% saline, no dilution. Stop at 150 mL. Recheck Na and symptoms at 20 min. Initial goal +5 mEq/L. No automatic repeat.','Bolus pertama ESE. NaCl 3% siap pakai tanpa pengenceran. Hentikan pada 150 mL. Ulang Na dan evaluasi gejala pada menit ke-20. Target awal +5 mEq/L. Jangan ulang otomatis.'))
+  }
+  if(x<=105)return pause(t('Very high ODS risk. Immediate specialist assessment.','Risiko ODS sangat tinggi. Segera evaluasi spesialis.'))
+  if(!(goal>x&&goal<=145&&kg>=30&&kg<=250&&factor))return pause(note+'<br>'+t('Verify target, weight (30–250 kg) and estimated body water.','Periksa target, berat (30–250 kg) dan perkiraan air tubuh.'))
   const change=Math.min(goal-x,rise)
-  const title=t('Proposed 24-hour goal','Usulan target 24 jam')+' · '+num(x+change)+' mEq/L'
-  const summary=num(x)+' → '+num(x+change)+' (+'+num(change)+') · '+t('Eventual goal','Target akhir')+' '+num(goal)+' mEq/L'
-  if($('baseline').value==='no') return show(t('Review the previous 24 hours','Tinjau 24 jam terakhir'),t('Include prior changes before setting a new goal.','Perhitungkan perubahan sebelumnya sebelum menetapkan target baru.'))
-  if(!(kg>=30&&kg<=250&&factor&&$('baseline').value)) return show(t('Confirm the starting point','Pastikan data awal'),t('Enter weight (30–250 kg), body water and treatment history first.','Isi berat (30–250 kg), air tubuh dan riwayat terapi dahulu.'))
+  const title=t('24-hour goal','Target 24 jam')+' · '+num(x+change)+' mEq/L'
+  note+=' → '+num(x+change)+' (+'+num(change)+') · '+t('Eventual goal','Target akhir')+' '+num(goal)
+  if(!indicated||!$('course').value||!$('volume').value||!$('ods').value||x>=130)
+    return show(title,note,'<p>'+t('Treat the cause. For a 3% model confirm onset, volume status, ODS risk and independent indication. Model excluded for mild cases.','Atasi penyebab. Untuk simulasi 3%, pastikan awitan, status volume, risiko ODS dan indikasi. Simulasi tidak berlaku untuk kasus ringan.')+'</p>'+refs())
   const water=kg*factor
   const ml=1000*water*change/(513-x-change)
-  const rounded=50*Math.floor(ml/50)
-  const predicted=(513-x)*rounded/(1000*water+rounded)
-  const comparison=rounded?rounded+' mL → ≈ +'+num(predicted)+' mEq/L':t('Below 50 mL. Do not round up.','Di bawah 50 mL. Jangan bulatkan ke atas.')
-  show(title,summary,`<details><summary>${t('Model only · if 3% saline is independently indicated','Simulasi saja · jika NaCl 3% sudah dinilai perlu')}</summary>
-    <p>${t('Confirm the cause and fluid status first. This assumes no other gains or losses. Actual correction can be faster.','Pastikan penyebab dan status cairan. Simulasi mengabaikan asupan dan kehilangan lain. Koreksi aktual bisa lebih cepat.')}</p>
-    <strong>NaCl 3% ≈ ${num(ml,1)} mL</strong>
-    <p>${t('Rounded down in 50 mL steps','Dibulatkan ke bawah per 50 mL')}<br>${comparison}</p>
-    <div class="ref">TBW ≈ ${num(water)} L · V (mL) = 1000 × TBW × ΔNa / (513 − Na₂₄)</div></details>`)
+  const options=[...new Set([25,50,100].map(step=>step*Math.floor(ml/step)))].filter(Boolean)
+  const rows=options.map(v=>{
+    const d=(513-x)*v/(1000*water+v)
+    return '<tr><td>'+v+' mL</td><td>+'+num(d)+'</td><td>'+num(x+d)+'</td><td>'+num(v/24,1)+'</td></tr>'
+  }).join('')
+  const risk=$('ods').value==='yes'?t('High ODS risk','Risiko ODS tinggi'):$('course').selectedOptions[0].text
+  finish(title,flag,note+'<br>'+risk+' · '+$('volume').selectedOptions[0].text,
+    metrics([[t('Model only','Simulasi'),'NaCl 3%'],[t('Estimated volume','Estimasi volume'),num(ml,1)+' mL'],[t('Horizon','Periode'),'24 h'],[t('Mean rate','Laju rata-rata'),num(ml/24,1)+' mL/h']]),
+    t('Undiluted. Model assumes no other gains or losses. Check Na at least every 4 h during ongoing 3% infusion and sooner with diuresis. Recalculate from repeat labs.','Tanpa pengenceran. Simulasi mengabaikan asupan dan kehilangan lain. Periksa Na minimal tiap 4 jam selama infus 3%, lebih sering bila diuresis meningkat. Hitung ulang berdasarkan lab.')+
+    '</p><table><thead><tr><th>NaCl</th><th>ΔNa</th><th>Na₂₄</th><th>mL/h</th></tr></thead><tbody>'+rows+'</tbody></table><p class="ref">TBW ≈ '+num(water)+' L · V (mL) = 1000 × TBW × ΔNa / (513 − Na₂₄)')
 }
+
 $('inputs').oninput=update
-$('inputs').onsubmit=e=>e.preventDefault()
+$('inputs').onsubmit=e=>{e.preventDefault();update();$('result').scrollIntoView({block:'center'})}
 render()
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}))
