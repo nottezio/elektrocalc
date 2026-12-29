@@ -286,6 +286,15 @@ select.input-field{font-family:var(--sans);font-size:16px;font-weight:600;paddin
 .fade-in{animation:appear .45s var(--ease)}
 @keyframes appear{from{opacity:.001;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.tabs{grid-template-columns:repeat(3,1fr)}
+#tab-mg.tab-active::after{background:currentColor}
+.grid>* , .fields>* , .pair>*{min-width:0}
+input[type=range]{width:100%;accent-color:var(--shell)}
+.answer p{margin:12px 0;line-height:1.5}
+.answer strong{font-size:1.25rem}
+dialog{margin:auto;width:min(92%,520px);padding:24px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:12px}
+dialog a{display:block;color:inherit;text-decoration:underline;margin:12px 0}
+@media(max-width:520px){.tab{font-size:13px;padding-inline:2px}.pair{grid-template-columns:1fr}}
 </style>
 </head>
 <body data-calc="na">
@@ -296,7 +305,7 @@ select.input-field{font-family:var(--sans);font-size:16px;font-weight:600;paddin
       <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="1.5" width="14" height="4" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 6.5h18a2 2 0 0 1 2 2V24a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6V8.5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 12.5h22" stroke="currentColor" stroke-width="2"/><path d="M9.5 21h3l1.6-4 2.4 7.5 1.8-5h4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <div style="min-width:0">
         <h1 data-i18n="title">ElektroCalc</h1>
-        <p data-i18n="subtitle">Clinical Decision Support · Sodium &amp; Potassium Replacement</p>
+        <p data-i18n="subtitle">Na⁺ · K⁺ · Mg²⁺</p>
       </div>
     </div>
     <div class="bar-actions">
@@ -315,1299 +324,153 @@ select.input-field{font-family:var(--sans);font-size:16px;font-weight:600;paddin
   </div>
 </header>
 
-<nav class="wrap" aria-label="Calculator">
-  <div class="tabs">
-    <button id="tab-na" onclick="switchTab('na')" class="tab tab-active"><span data-i18n="naTab">Hyponatremia · Na⁺ Correction</span></button>
-    <button id="tab-k" onclick="switchTab('k')" class="tab tab-inactive"><span data-i18n="kTab">Hypokalemia · K⁺ Correction</span></button>
-  </div>
-</nav>
 
-<!-- NA PANEL -->
-<main>
-<section id="panel-na" class="wrap panel">
+<nav class="wrap"><div class="tabs" id="tabs"></div></nav>
+<main class="wrap panel">
   <div class="grid">
-    <div class="sheet pad inputs">
-      <div class="sheet-head">
-        <h2 data-i18n="patientInputs" class="h2">Patient Inputs</h2>
-        <span class="step" data-i18n="step1">Step 1</span>
-      </div>
-      <div class="fields">
-        <div>
-          <label for="na-weight" data-i18n="weight" class="lbl">Weight (kg)</label>
-          <input id="na-weight" type="number" inputmode="decimal" step="0.1" min="1" max="300" data-i18n-ph="phWeight" placeholder="e.g. 65" class="input-field">
-        </div>
-        <div class="pair">
-          <div><label for="na-gender" data-i18n="gender" class="lbl">Gender</label>
-            <select id="na-gender" class="input-field">
-              <option value="male" data-i18n="male">Male</option>
-              <option value="female" data-i18n="female">Female</option>
-            </select></div>
-          <div><label for="na-age" data-i18n="ageGroup" class="lbl">Age Group</label>
-            <select id="na-age" class="input-field">
-              <option value="adult" data-i18n="adult">Adult (&lt;65)</option>
-              <option value="elderly" data-i18n="elderly">Elderly (≥65)</option>
-            </select></div>
-        </div>
-        <div class="pair">
-          <div><label for="na-current" data-i18n="currentNa" class="lbl">Current Na (mEq/L)</label>
-            <input id="na-current" type="number" inputmode="decimal" step="0.1" placeholder="e.g. 118" class="input-field"></div>
-          <div><label for="na-target" data-i18n="targetNa" class="lbl">Target Na (mEq/L)</label>
-            <input id="na-target" type="number" inputmode="decimal" step="0.1" placeholder="e.g. 135" class="input-field"></div>
-        </div>
-        <div class="ref">
-          <div data-i18n="tbwFactors" class="ref-t">TBW Factors</div>
-          <div class="mono" data-i18n-html="tbwFactorsDesc">♂ adult 0.6 · ♀ adult 0.5<br>♂ elderly 0.5 · ♀ elderly 0.45</div>
-        </div>
-        <div class="actions">
-          <button data-i18n="calculate" onclick="calculateNa()" class="btn btn-primary">Calculate</button>
-          <button data-i18n="reset" onclick="resetNa()" class="btn btn-ghost">Reset</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="stack">
-      <div id="na-empty" class="empty">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-        <div>
-          <h3 data-i18n="awaitingInputs">Awaiting Inputs</h3>
-          <p data-i18n="awaitingNaDesc">Enter patient data and press Calculate to generate the replacement plan.</p>
-        </div>
-      </div>
-
-      <div id="na-results" class="hidden stack fade-in">
-        <section class="answer">
-          <div class="sheet-head">
-            <h3 data-i18n="ansTitle" class="h2">What to give</h3>
-            <span id="na-severity-badge" class="badge b-amber">Mild</span>
-          </div>
-          <div id="na-ans-order" class="ans-order">—</div>
-          <ul class="ans-list">
-            <li id="na-ans-effect">—</li>
-            <li id="na-ans-bags">—</li>
-            <li id="na-ans-days" class="hidden">—</li>
-            <li data-i18n="ansNaRecheck">Recheck Na every 2–4 h at first. If it rises faster than planned, stop the drip and call a senior.</li>
-          </ul>
-          <p class="ans-alt" data-i18n="ansNaAlt">Patient dehydrated (hypovolemic)? See the NaCl 0.9% option below. It raises Na much less.</p>
-        </section>
-
-        <div class="sheet pad">
-          <div class="sheet-head">
-            <h3 data-i18n="howCalc" class="h2">How this was calculated</h3>
-          </div>
-          <div class="metrics m4">
-            <div><div data-i18n="tbw" class="m-label">TBW</div><div class="m-val"><span id="na-tbw">—</span><span class="m-unit">L</span></div></div>
-            <div><div data-i18n="deltaNa" class="m-label">ΔNa</div><div class="m-val"><span id="na-delta">—</span><span class="m-unit">mEq/L</span></div></div>
-            <div><div data-i18n="naDeficitLabel" class="m-label">Na Deficit</div><div class="m-val"><span id="na-deficit">—</span><span class="m-unit">mEq</span></div></div>
-            <div><div data-i18n="safeTarget" class="m-label">Safe 24h Target</div><div class="m-val"><span id="na-safe-target">—</span><span class="m-unit">mEq/L</span></div></div>
-          </div>
-          <div data-i18n="formulaNa" class="formula">Na Deficit = TBW × (Target Na − Current Na)</div>
-          <div id="na-multiday-note" class="hidden multiday">—</div>
-        </div>
-
-        <div class="alert" role="note">
-          <div class="alert-head">
-            <span data-i18n="odsTitle">⚠ OSMOTIC DEMYELINATION SYNDROME (ODS) RISK</span>
-          </div>
-          <div data-i18n-html="odsDesc" class="alert-body"><span class="text-red-300 font-semibold">Maximum correction rate: &lt;8 mEq/L per 24h</span> (absolute ceiling 10 mEq/L/24h, 18 mEq/L/48h). Risk highest in chronic hyponatremia, alcoholism, malnutrition, hypokalemia, liver disease. Overcorrection: <span class="font-mono">D5W ± DDAVP</span> to re-lower. Recheck Na q4–6h.</div>
-        </div>
-
-        <div class="labels two">
-          <article class="label" style="--band-c:var(--hyper)">
-            <div class="spine band-hyper" aria-hidden="true"><span>NaCl 3%</span></div>
-            <div class="label-body">
-              <div class="label-title"><div><h3>NaCl 3% <span data-i18n="hypertonicLabel">Hypertonic</span></h3><p>Otsu-Salin 3 · 513 mEq Na/L</p></div><span class="tag" data-i18n="hypertonicBadge">Hypertonic</span></div>
-              <div class="label-grid">
-                <div class="gauge" id="nacl3-gauge" aria-hidden="true"><div class="cap"></div><div class="tube"><div class="liquid"></div><div class="ticks"></div></div><div class="pct">—</div></div>
-                <div class="facts">
-                  <div class="fact"><span data-i18n="totalVolFull" class="m-label">Total Volume (full deficit)</span><span class="v"><span id="nacl3-volume">—</span><span class="m-unit">mL</span></span></div>
-                  <div class="fact key"><span data-i18n="safe24Vol" class="m-label">Safe 24h Volume</span><span class="v"><span id="nacl3-vol24">—</span><span class="m-unit">mL</span></span></div>
-                  <div class="fact"><span data-i18n="rate24" class="m-label">Rate (24h)</span><span class="v"><span id="nacl3-rate">—</span><span class="m-unit">mL/h</span></span></div>
-                  <div class="fact"><span data-i18n="adrogue" class="m-label">Adrogué-Madias ΔNa</span><span class="v"><span id="nacl3-adrogue">—</span><span class="m-unit">mEq/L per L</span></span></div>
-                </div>
-              </div>
-              <div class="order-box">
-                <div class="order-head"><span data-i18n="suggestedOrder" class="m-label">Suggested Order</span><span class="badge b-em" data-i18n="orderReady">Ready to write</span></div>
-                <div id="nacl3-order" class="order-text">—</div>
-                <div id="nacl3-order-note" class="order-note">—</div>
-              </div>
-              <div data-i18n="bolusOption" class="label-foot">Bolus option: 100–150 mL over 10 min × up to 3 doses for symptomatic severe hyponatremia (seizures, coma).</div>
-            </div>
-          </article>
-
-          <article class="label" style="--band-c:var(--iso)">
-            <div class="spine band-iso" aria-hidden="true"><span>NaCl 0.9%</span></div>
-            <div class="label-body">
-              <div class="label-title"><div><h3>NaCl 0.9% <span data-i18n="isotonicLabel">Isotonic</span></h3><p>Otsu-NS · 154 mEq Na/L</p></div><span class="tag" data-i18n="isotonicBadge">Isotonic</span></div>
-              <div id="ns-applicable" class="label-body" style="padding:0">
-                <div class="label-grid">
-                  <div class="gauge" id="ns-gauge" aria-hidden="true"><div class="cap"></div><div class="tube"><div class="liquid"></div><div class="ticks"></div></div><div class="pct">—</div></div>
-                  <div class="facts">
-                    <div class="fact"><span data-i18n="totalVolFull" class="m-label">Total Volume (full deficit)</span><span class="v"><span id="ns-volume">—</span><span class="m-unit">mL</span></span></div>
-                    <div class="fact key"><span data-i18n="safe24Vol" class="m-label">Safe 24h Volume</span><span class="v"><span id="ns-vol24">—</span><span class="m-unit">mL</span></span></div>
-                    <div class="fact"><span data-i18n="rate24" class="m-label">Rate (24h)</span><span class="v"><span id="ns-rate">—</span><span class="m-unit">mL/h</span></span></div>
-                    <div class="fact"><span data-i18n="adrogue" class="m-label">Adrogué-Madias ΔNa</span><span class="v"><span id="ns-adrogue">—</span><span class="m-unit">mEq/L per L</span></span></div>
-                  </div>
-                </div>
-                <div class="order-box">
-                  <div class="order-head"><span data-i18n="suggestedOrder" class="m-label">Suggested Order</span><span class="badge b-em" data-i18n="orderReady">Ready to write</span></div>
-                  <div id="ns-order" class="order-text">—</div>
-                  <div id="ns-order-note" class="order-note">—</div>
-                </div>
-                <div data-i18n="nsUsage" class="label-foot">Preferred for hypovolemic hyponatremia. Avoid in SIADH/euvolemic states.</div>
-              </div>
-              <div id="ns-not-applicable" class="hidden caution">
-                <strong data-i18n="nsNotApplicableTitle">NS 0.9% not appropriate.</strong> <span data-i18n="nsNotApplicableDesc">Serum Na ≥154 mEq/L means NS provides no net Na rise. Use NaCl 3% instead.</span>
-              </div>
-            </div>
-          </article>
-        </div>
-
-
-        <div class="notes">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-          <div data-i18n-html="naPearls">
-            <div><span class="text-blue-300 font-semibold">Classify first:</span> hypovolemic vs euvolemic (SIADH) vs hypervolemic (CHF, cirrhosis) — guides fluid choice.</div>
-            <div><span class="text-blue-300 font-semibold">Severe symptomatic</span> (seizure, coma): bolus NaCl 3% 100–150 mL × 1–3, target ΔNa 4–6 mEq/L acutely, then stop.</div>
-            <div><span class="text-blue-300 font-semibold">Recheck Na q2–4h</span> initially; q6h once stable. Track urine output.</div>
-          </div>
-        </div>
-      </div>
+    <form class="sheet pad fields" id="inputs" autocomplete="off"></form>
+    <div class="fields">
+      <section class="answer" aria-live="polite" id="result"></section>
+      <div class="sheet pad" id="notes"></div>
+      <p class="ref" id="scope"></p>
     </div>
   </div>
-</section>
-
-<!-- K PANEL -->
-<section id="panel-k" class="wrap panel hidden">
-  <div class="grid">
-    <div class="sheet pad inputs">
-      <div class="sheet-head">
-        <h2 data-i18n="patientInputs" class="h2">Patient Inputs</h2>
-        <span class="step" data-i18n="step1">Step 1</span>
-      </div>
-      <div class="fields">
-        <div class="pair">
-          <div><label for="k-current" data-i18n="currentK" class="lbl">Current K (mEq/L)</label>
-            <input id="k-current" type="number" inputmode="decimal" step="0.01" placeholder="e.g. 2.8" class="input-field"></div>
-          <div><label for="k-target" data-i18n="targetK" class="lbl">Target K (mEq/L)</label>
-            <input id="k-target" type="number" inputmode="decimal" step="0.01" placeholder="e.g. 4.0" value="4.0" class="input-field"></div>
-        </div>
-        <div>
-          <label for="k-weight" data-i18n="weightOpt" class="lbl">Weight (kg) — optional</label>
-          <input id="k-weight" type="number" inputmode="decimal" step="0.1" data-i18n-ph="phWeight" placeholder="e.g. 65" class="input-field">
-        </div>
-        <div>
-          <label for="k-context" data-i18n="clinicalContext" class="lbl">Clinical Context</label>
-          <select id="k-context" class="input-field">
-            <option value="asymptomatic" data-i18n="ctxAsymp">Asymptomatic / Routine</option>
-            <option value="symptomatic" data-i18n="ctxSymp">Symptomatic (cramps, weakness)</option>
-            <option value="cardiac" data-i18n="ctxCardiac">ECG changes / Arrhythmia</option>
-            <option value="dka" data-i18n="ctxDKA">DKA / Insulin therapy ongoing</option>
-          </select>
-        </div>
-        <div>
-          <label for="k-cvc-avail" data-i18n="cvcAvail" class="lbl">CVC Available?</label>
-          <select id="k-cvc-avail" class="input-field">
-            <option value="no" data-i18n="cvcNo">No (peripheral only)</option>
-            <option value="yes" data-i18n="cvcYes">Yes (CVC accessible)</option>
-          </select>
-        </div>
-        <div class="ref">
-          <div data-i18n="availConc" class="ref-t">Available Concentrate</div>
-          <div data-i18n-html="availConcDesc" class="mono">KCl 7.46% (Otsuka) = 1 mEq/mL<br>Typical vial: 25 mL = 25 mEq</div>
-        </div>
-        <div class="actions">
-          <button data-i18n="calculate" onclick="calculateK()" class="btn btn-primary">Calculate</button>
-          <button data-i18n="reset" onclick="resetK()" class="btn btn-ghost">Reset</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="stack">
-      <div id="k-empty" class="empty">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-        <div>
-          <h3 data-i18n="awaitingInputs">Awaiting Inputs</h3>
-          <p data-i18n="awaitingKDesc">Enter current K and target to generate the replacement strategy.</p>
-        </div>
-      </div>
-
-      <div id="k-results" class="hidden stack fade-in">
-        <section class="answer">
-          <div class="sheet-head">
-            <h3 data-i18n="ansTitle" class="h2">What to give</h3>
-            <span id="k-severity-badge" class="badge b-amber">Mild</span>
-          </div>
-          <div id="k-ans-order" class="ans-order">—</div>
-          <ul class="ans-list">
-            <li id="k-ans-effect">—</li>
-            <li data-i18n="ansKRecheck">Recheck K 2–4 h after each bag. Check magnesium too.</li>
-          </ul>
-        </section>
-
-        <div class="sheet pad">
-          <div class="sheet-head">
-            <h3 data-i18n="howCalc" class="h2">How this was calculated</h3>
-          </div>
-          <div class="metrics m3">
-            <div><div data-i18n="deltaK" class="m-label">ΔK Target</div><div class="m-val"><span id="k-delta">—</span><span class="m-unit">mEq/L</span></div></div>
-            <div><div data-i18n="estDeficit" class="m-label">Estimated Deficit</div><div class="m-val"><span id="k-deficit">—</span><span class="m-unit">mEq</span></div></div>
-            <div class="span2"><div data-i18n="recRoute" class="m-label">Recommended Route</div><div class="m-val sm" id="k-route">—</div></div>
-          </div>
-          <div data-i18n="deficitRule" class="formula">Formula: K Deficit (mEq) = (Target K − Current K) × Weight × 0.4. Restores ECF/redistribution need; intracellular pool replenishes over days via oral intake.</div>
-          <div id="k-deficit-note" class="formula hidden"></div>
-        </div>
-
-        <div id="k-dka-warning" class="hidden alert" role="note">
-          <div class="alert-head"><span data-i18n="dkaTitle">⚠ DKA: DO NOT GIVE INSULIN YET</span></div>
-          <div class="alert-body" data-i18n="dkaDesc">K is below 3.3 mEq/L. Hold insulin and give KCl first; start insulin only when K ≥3.3 mEq/L. Recheck K every 2 h.</div>
-        </div>
-
-        <div id="k-cvc-warning" class="hidden alert" role="note">
-          <div class="alert-head">
-            <span data-i18n="cvcRecTitle">⚠ CENTRAL VENOUS CATHETER (CVC) RECOMMENDED</span>
-          </div>
-          <div class="alert-body" id="k-cvc-reason"></div>
-        </div>
-
-        <!-- RECOMMENDED -->
-        <article class="label" style="--band-c:var(--kcl)">
-          <div class="spine band-kcl" aria-hidden="true"><span>KCl</span></div>
-          <div class="label-body">
-            <div class="label-title"><div><h3 id="k-rec-title">—</h3><p id="k-rec-subtitle">—</p>
-              <div class="rec-badges">
-                <span class="badge b-gold"><span data-i18n="recommendedBadge">Recommended</span></span>
-                <span id="k-rec-context-badge" class="badge b-blue hidden"></span>
-              </div></div></div>
-            <div id="k-rec-single" class="hidden">
-              <div class="order-box">
-                <div class="order-head"><span data-i18n="suggestedOrder" class="m-label">Suggested Order</span></div>
-                <div id="k-rec-order" class="order-text">—</div>
-                <div id="k-rec-note" class="order-note">—</div>
-              </div>
-            </div>
-
-            <div id="k-rec-dual" class="hidden lines">
-              <div class="order-box">
-                <div class="order-head"><span class="m-label"><span data-i18n="line">Line</span> 1</span><span class="badge b-em" data-i18n="piv">PIV</span></div>
-                <div id="k-rec-line1" class="order-text">—</div>
-              </div>
-              <div class="order-box">
-                <div class="order-head"><span class="m-label"><span data-i18n="line">Line</span> 2</span><span class="badge b-em" data-i18n="piv">PIV</span></div>
-                <div id="k-rec-line2" class="order-text">—</div>
-              </div>
-              <div id="k-rec-dual-note" class="order-note">—</div>
-            </div>
-
-            <!-- Custom rate override -->
-            <div class="rate-edit-wrap">
-              <svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-              <label for="k-custom-hpb" class="rate-edit-label" data-i18n="customRate">Slow rate (per bag):</label>
-              <span style="display:inline-flex;align-items:center;gap:6px"><input id="k-custom-hpb" type="number" inputmode="numeric" min="1" max="48" step="1" class="rate-edit-input"><span class="m-unit" style="margin:0" data-i18n="hourShort">h</span></span>
-              <button onclick="resetCustomRate()" class="btn btn-ghost" data-i18n="resetRate">Reset</button>
-            </div>
-            <div id="k-custom-warn" class="hidden custom-warn">—</div>
-
-            <div class="rec-stats">
-              <div><div data-i18n="conc" class="m-label">Concentration</div><div class="v"><span id="k-rec-conc">—</span><span class="m-unit">mEq/L</span></div></div>
-              <div><div data-i18n="rate" class="m-label">Rate</div><div class="v"><span id="k-rec-rate">—</span><span class="m-unit">mEq/h</span></div></div>
-              <div><div data-i18n="duration" class="m-label">Duration</div><div class="v"><span id="k-rec-duration">—</span><span class="m-unit">h</span></div></div>
-            </div>
-          </div>
-        </article>
-
-        <!-- ALTERNATIVES -->
-        <div class="sheet pad">
-          <div class="sheet-head">
-            <h3 data-i18n="altRegimens" class="h2">Alternative Regimens</h3>
-            <span class="badge b-blue" data-i18n="reference">Reference</span>
-          </div>
-          <div class="alts">
-            <div class="alt">
-              <div class="alt-head">
-                <div><div class="alt-t" data-i18n="altConservPIV">Conservative Single PIV</div><div data-i18n="altConservPIVDesc" class="alt-d">1 vial 25 mEq in 500 mL · 50 mEq/L · 6.3 mEq/h</div></div>
-                <span class="badge b-em" data-i18n="safeBadge">Safe</span>
-              </div>
-              <div class="order-text" id="k-alt-safe-order">—</div>
-              <div class="order-note" id="k-alt-safe-note">—</div>
-            </div>
-            <div class="alt">
-              <div class="alt-head">
-                <div><div class="alt-t" data-i18n="altStdPIV">Standard Single PIV</div><div data-i18n="altStdPIVDesc" class="alt-d">Common Indonesian practice · 100 mEq/L · large-bore PIV</div></div>
-                <span class="badge b-amber" data-i18n="cautionBadge">Caution</span>
-              </div>
-              <div class="order-text" id="k-alt-std-order">—</div>
-              <div class="order-note" id="k-alt-std-note">—</div>
-            </div>
-            <div class="alt">
-              <div class="alt-head">
-                <div><div class="alt-t" data-i18n="altDualPIV">Dual-Line PIV</div><div data-i18n="altDualPIVDesc" class="alt-d">High deficit, no CVC · 2 simultaneous peripheral lines</div></div>
-                <span class="badge b-amber" data-i18n="cautionBadge">Caution</span>
-              </div>
-              <div class="order-text"><span class="muted">L1:</span> <span id="k-alt-dual-l1">—</span></div>
-              <div class="order-text"><span class="muted">L2:</span> <span id="k-alt-dual-l2">—</span></div>
-              <div class="order-note" id="k-alt-dual-note">—</div>
-            </div>
-            <div class="alt">
-              <div class="alt-head">
-                <div><div class="alt-t" data-i18n="altCVC">CVC High-Concentration</div><div data-i18n="altCVCDesc" class="alt-d">Severe / monitored · 500 mEq/L · continuous ECG</div></div>
-                <span class="badge b-red" data-i18n="cvcOnly">CVC only</span>
-              </div>
-              <div class="order-text" id="k-alt-cvc-order">—</div>
-              <div class="order-note" id="k-alt-cvc-note">—</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ORAL -->
-        <div class="sheet pad">
-          <div class="sheet-head">
-            <h3 data-i18n="oralSupp" class="h2">Oral Supplementation</h3>
-            <span class="badge b-em" data-i18n="outpatientMild">Outpatient · Mild</span>
-          </div>
-          <div class="oral">
-            <div><div class="m-label">KSR (Slow-K)</div><div class="dose">600 mg = <b>8 mEq</b> K⁺</div><div class="tot" id="k-oral-ksr">Total: —</div></div>
-            <div><div class="m-label">Aspar-K</div><div class="dose">1 tab (300 mg) ≈ <b>1.8 mEq</b> K⁺</div><div class="tot" id="k-oral-aspar">Total: —</div></div>
-          </div>
-          <div data-i18n="oralUsage" class="label-foot">Oral preferred when K ≥3.0, asymptomatic, intact GI absorption. Max 40 mEq/dose; split across day. Take with food.</div>
-        </div>
-
-
-        <div class="notes">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-          <div data-i18n-html="kPearls">
-            <div><span class="text-blue-300 font-semibold">Always check Mg:</span> hypomagnesemia causes refractory hypokalemia. Replace MgSO₄ in parallel.</div>
-            <div><span class="text-blue-300 font-semibold">Renal function:</span> reduce dose if eGFR &lt;30 or oliguric — risk of hyperkalemia.</div>
-            <div><span class="text-blue-300 font-semibold">Diluent:</span> use NS over D5W (dextrose → insulin → intracellular K shift, paradoxical drop).</div>
-            <div><span class="text-blue-300 font-semibold">Recheck K</span> 2–4h after each replacement; sooner if ECG changes or rate &gt;10 mEq/h.</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
 </main>
-
-<!-- HELP MODAL -->
-<div id="help-modal" class="modal-backdrop hidden" onclick="closeHelpOnBackdrop(event)">
-  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="help-title">
-    <div class="modal-top">
-      <h2 id="help-title" data-i18n="helpTitle" class="h2" style="font-size:22px">Help &amp; Glossary</h2>
-      <button onclick="closeHelp()" class="icon-btn" aria-label="Close">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
-    </div>
-
-    <div class="help-tabs">
-      <button id="help-tab-na" class="active" onclick="switchHelpTab('na')" data-i18n="helpTabNa">Hyponatremia</button>
-      <button id="help-tab-k" onclick="switchHelpTab('k')" data-i18n="helpTabK">Hypokalemia</button>
-    </div>
-    <!-- NA HELP -->
-    <div id="help-content-na" class="help-body">
-      <div class="help-section">
-        <div class="help-term" data-i18n="helpNaFormulaTerm">Formula Basis</div>
-        <div data-i18n-html="helpNaFormulaDesc">
-          <div class="font-mono text-xs text-slate-400 mb-1">Na Deficit (mEq) = TBW × (Target Na − Current Na)</div>
-          TBW (Total Body Water) = Weight × factor (♂ adult 0.6 · ♀ adult 0.5 · ♂ elderly 0.5 · ♀ elderly 0.45). The deficit tells how much sodium must be infused to raise serum Na to target — but it must not all be given in 24h (ODS risk).
-        </div>
-      </div>
-      <div class="help-section">
-        <div class="help-term">Safe 24h Target</div>
-        <div data-i18n="helpSafe24Target">The maximum serum Na value you should aim for within the first 24 hours, calculated as Current Na + 8 mEq/L (with absolute ceiling 10 mEq/L/24h). Faster correction risks Osmotic Demyelination Syndrome (ODS), especially in chronic hyponatremia.</div>
-      </div>
-      <div class="help-section">
-        <div class="help-term">Total Volume (full deficit)</div>
-        <div data-i18n="helpTotalVol">The fluid volume that would deliver the entire calculated Na deficit. Shown for reference only — do NOT infuse all at once. Use it to plan multi-day correction (typical chronic hyponatremia needs 2–3 days).</div>
-      </div>
-      <div class="help-section">
-        <div class="help-term">Safe 24h Volume</div>
-        <div data-i18n="helpSafe24Vol">The fluid volume that delivers exactly enough Na to raise serum Na by ≤8 mEq/L in 24h. This is what you actually order on Day 1. On Day 2 and beyond, repeat the same regimen until target reached, rechecking Na q4–6h.</div>
-      </div>
-      <div class="help-section">
-        <div class="help-term">Rate (24h)</div>
-        <div data-i18n="helpRate24">Safe 24h Volume ÷ 24 hours. The infusion rate in mL/h to give continuously. For NaCl 3% this typically runs at 25–50 mL/h via infusion pump; never push hypertonic saline at maintenance fluid rates.</div>
-      </div>
-      <div class="help-section">
-        <div class="help-term">Adrogué-Madias ΔNa</div>
-        <div data-i18n-html="helpAdrogue">
-          <div class="font-mono text-xs text-slate-400 mb-1">ΔNa per L = (Infusate Na − Serum Na) / (TBW + 1)</div>
-          Predicts how much serum Na will rise after infusing 1 L of the chosen fluid. Useful sanity check — if 1 L of NaCl 3% would raise Na by 12 mEq/L, you should not give a full liter in 24h. Cross-check against the rate calculation.
-        </div>
-      </div>
-    </div>
-
-    <!-- K HELP -->
-    <div id="help-content-k" class="hidden help-body">
-      <div class="help-section">
-        <div class="help-term" data-i18n="helpKFormulaTerm">Formula Basis</div>
-        <div data-i18n-html="helpKFormulaDesc">
-          <div class="font-mono text-xs text-slate-400 mb-1">K Deficit (mEq) = (Target K − Current K) × Weight × 0.4</div>
-          The 0.4 factor approximates the extracellular fluid space affected by acute repletion. This is the practical IV dose — NOT the entire total body deficit (which can be 200–400 mEq/L drop and is restored over days via oral/diet). For 70 kg, K 2.5 → 4.0: 1.5 × 70 × 0.4 = 42 mEq ≈ 1 vial KCl 7.46% (50 mL).
-        </div>
-      </div>
-      <div class="help-section">
-        <div class="help-term">PIV (Peripheral IV)</div>
-        <div data-i18n="helpPIV">Peripheral Intravenous line — a standard cannula in a forearm/hand vein. Safer to place but limits how concentrated and how fast you can infuse KCl. Maximum: 40 mEq/L concentration, 10 mEq/h rate (consensus safety limit to avoid endothelial injury and arrhythmia).</div>
-      </div>
-      <div class="help-section">
-        <div class="help-term">Textbook safe · 40 mEq/L max</div>
-        <div data-i18n="helpTextbookSafe">The international consensus upper limit for peripheral KCl infusion: dilute to ≤40 mEq/L (e.g., 20 mEq in 500 mL NS) and infuse at ≤10 mEq/h. This causes minimal venous irritation and is the published guideline standard (Kruse, UpToDate, NEJM).</div>
-      </div>
-      <div class="help-section">
-        <div class="help-term">Common Indonesian practice · 100 mEq/L · large-bore PIV</div>
-        <div data-i18n="helpIndoPractice">In Indonesian ED/ICU practice, KCl 50 mEq in NS 500 mL (= 100 mEq/L) is widely used via large-bore peripheral cannula (18G in cubital/forearm vein) when CVC is unavailable. This exceeds textbook safety but is accepted clinically with caution. Trade-off: faster correction vs. risk of pain, phlebitis, and infiltration. Use only if: large-bore IV, frequent site monitoring, patient can communicate pain, and no severe arrhythmia.</div>
-      </div>
-      <div class="help-section">
-        <div class="help-term" data-i18n="helpCustomRateTerm">Custom Rate / Slow Infusion</div>
-        <div data-i18n="helpCustomRateDesc">If the patient cannot tolerate the standard infusion rate (KCl burning, pain, phlebitis), use the "Slow rate" input on the recommended card to extend the per-bag duration. Example: change 50 mEq + NS 500 mL from 8 jam → 24 jam. This drops mL/h flow from 62 → 21 (less venous irritation) but slows mEq/h to 2.1. Useful when: KCl-induced pain at site, small/fragile veins, oral supplementation also given in parallel, or non-urgent correction.</div>
-      </div>
-    </div>
-
-
-    <div class="help-foot" data-i18n="helpFooter">
-      All calculations are for clinical decision support only. Always verify against current guidelines and the patient's full clinical picture.
-    </div>
-  </div>
-</div>
-
-<footer class="foot">
-  <div class="in">
-    <div>
-      <span class="lead" data-i18n="disclaimerLead">⚠ For Clinical Decision Support only.</span>
-      <span data-i18n="disclaimerBody">Results must be verified by a licensed professional. Not for direct patient use.</span>
-    </div>
-    <div class="credit"><span data-i18n="devCredit">Developed by</span> <b>Avicenna</b> · <span id="app-version">v—</span></div>
-  </div>
-</footer>
-
+<dialog id="help">
+  <h2>ElektroCalc <small id="version"></small></h2>
+  <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6297575/">Na · Hyponatraemia – presentations and management</a>
+  <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5760509/">Na · Fluid balance concepts in medicine</a>
+  <a href="https://www.aafp.org/afp/2023/0100/potassium-disorders-hypokalemia-hyperkalemia">K · AAFP · Potassium disorders</a>
+  <a href="https://sps.nhs.uk/articles/treating-acute-hypomagnesaemia-in-adults/">Mg · NHS SPS · Acute hypomagnesaemia</a>
+  <form method="dialog"><button class="btn btn-primary" id="close">Close</button></form>
+</dialog>
 <script>
-// ==================== I18N ====================
-const I18N = {
-  en: {
-    title: "ElektroCalc",
-    subtitle: "Clinical Decision Support · Sodium & Potassium Replacement",
-    naTab: "Hyponatremia · Na⁺ Correction",
-    kTab: "Hypokalemia · K⁺ Correction",
-    patientInputs: "Patient Inputs", step1: "Step 1",
-    weight: "Weight (kg)", weightOpt: "Weight (kg) — required", phWeight: "e.g. 65",
-    gender: "Gender", male: "Male", female: "Female",
-    ageGroup: "Age Group", adult: "Adult (<65)", elderly: "Elderly (≥65)",
-    currentNa: "Current Na (mEq/L)", targetNa: "Target Na (mEq/L)",
-    currentK: "Current K (mEq/L)", targetK: "Target K (mEq/L)",
-    clinicalContext: "Clinical Context",
-    ctxAsymp: "Asymptomatic / Routine",
-    ctxSymp: "Symptomatic (cramps, weakness)",
-    ctxCardiac: "ECG changes / Arrhythmia",
-    ctxDKA: "DKA / Insulin therapy ongoing",
-    cvcAvail: "CVC Available?",
-    cvcNo: "No (peripheral only)", cvcYes: "Yes (CVC accessible)",
-    tbwFactors: "TBW Factors",
-    tbwFactorsDesc: "♂ adult 0.6 · ♀ adult 0.5<br>♂ elderly 0.5 · ♀ elderly 0.45",
-    availConc: "Available Concentrate",
-    availConcDesc: "KCl 7.46% (Otsuka) = 1 mEq/mL<br>Typical vial: 25 mL = 25 mEq",
-    calculate: "Calculate", reset: "Reset",
-    awaitingInputs: "Awaiting Inputs",
-    awaitingNaDesc: "Enter patient data and press Calculate to generate the replacement plan.",
-    awaitingKDesc: "Enter current K and target to generate the replacement strategy.",
-    deficitSummary: "Deficit Summary",
-    tbw: "Total body water", deltaNa: "Na rise needed", naDeficitLabel: "Na deficit", safeTarget: "Max Na after 24 h",
-    formulaNa: "Na Deficit = TBW × (Target Na − Current Na)",
-    odsTitle: "⚠ OSMOTIC DEMYELINATION SYNDROME (ODS) RISK",
-    odsDesc: '<span class="text-red-300 font-semibold">Maximum correction rate: &lt;8 mEq/L per 24h</span> (absolute ceiling 10 mEq/L/24h, 18 mEq/L/48h). Risk highest in chronic hyponatremia, alcoholism, malnutrition, hypokalemia, liver disease. Overcorrection: <span class="font-mono">D5W ± DDAVP</span> to re-lower. Recheck Na q4–6h.',
-    hypertonicLabel: "Hypertonic", hypertonicBadge: "Hypertonic",
-    isotonicLabel: "Isotonic", isotonicBadge: "Isotonic",
-    totalVolFull: "Full correction (over several days)",
-    safe24Vol: "Give in first 24 h", rate24: "Pump rate",
-    adrogue: "Na rise per 1 L (Adrogué)",
-    suggestedOrder: "Suggested Order", orderReady: "Ready to write",
-    bolusOption: "Bolus option: 100–150 mL over 10 min × up to 3 doses for symptomatic severe hyponatremia (seizures, coma).",
-    nsUsage: "Preferred for hypovolemic hyponatremia. Avoid in SIADH/euvolemic states.",
-    nsNotApplicableTitle: "NS 0.9% not appropriate.",
-    nsNotApplicableDesc: "Serum Na ≥154 mEq/L means NS provides no net Na rise. Use NaCl 3% instead.",
-    naPearls: '<div><span class="text-blue-300 font-semibold">Classify first:</span> hypovolemic vs euvolemic (SIADH) vs hypervolemic (CHF, cirrhosis) — guides fluid choice.</div><div><span class="text-blue-300 font-semibold">Severe symptomatic</span> (seizure, coma): bolus NaCl 3% 100–150 mL × 1–3, target ΔNa 4–6 mEq/L acutely, then stop.</div><div><span class="text-blue-300 font-semibold">Recheck Na q2–4h</span> initially; q6h once stable. Track urine output (auto-correction risk).</div>',
-    multiDayNote: "Multi-day plan: full correction Na {cur} → {tgt} takes ~{days} days at ≤8 mEq/L per 24h. Repeat the 24h regimen daily, rechecking Na q4–6h until target reached.",
-    severityDeficit: "Severity & Deficit",
-    deltaK: "ΔK Target", estDeficit: "Estimated Deficit", recRoute: "Recommended Route",
-    deficitRoundNote: "Deficit is below 1 vial; the regimen rounds up to the minimum {n} mEq (1 vial).",
-    deficitRule: "Formula: K Deficit (mEq) = (Target K − Current K) × Weight × 0.4. Restores ECF/redistribution need; intracellular pool replenishes over days via oral intake.",
-    cvcRecTitle: "⚠ CENTRAL VENOUS CATHETER (CVC) RECOMMENDED",
-    recommendedBadge: "Recommended",
-    altRegimens: "Alternative Regimens", reference: "Reference",
-    altConservPIV: "Conservative Single PIV",
-    altConservPIVDesc: "1 vial 25 mEq in 500 mL · 50 mEq/L · 6.3 mEq/h",
-    altStdPIV: "Standard Single PIV",
-    altStdPIVDesc: "Common Indonesian practice · 100 mEq/L · large-bore PIV",
-    altDualPIV: "Dual-Line PIV",
-    altDualPIVDesc: "High deficit, no CVC · 2 simultaneous peripheral lines",
-    altCVC: "CVC High-Concentration",
-    altCVCDesc: "Severe / monitored · 200 mEq/L · continuous ECG",
-    safeBadge: "Safe", cautionBadge: "Caution", cvcOnly: "CVC only",
-    line: "Line", piv: "PIV",
-    conc: "Concentration", rate: "Rate", duration: "Duration",
-    oralSupp: "Oral Supplementation", outpatientMild: "Outpatient · Mild",
-    oralUsage: "Oral preferred when K ≥3.0, asymptomatic, intact GI absorption. Max 40 mEq/dose; split across day. Take with food.",
-    kPearls: '<div><span class="text-blue-300 font-semibold">Always check Mg:</span> hypomagnesemia causes refractory hypokalemia. Replace MgSO₄ in parallel.</div><div><span class="text-blue-300 font-semibold">Renal function:</span> reduce dose if eGFR &lt;30 or oliguric — risk of hyperkalemia.</div><div><span class="text-blue-300 font-semibold">Diluent:</span> use NS over D5W (dextrose → insulin → intracellular K shift, paradoxical drop).</div><div><span class="text-blue-300 font-semibold">Recheck K</span> 2–4h after each replacement; sooner if ECG changes or rate &gt;10 mEq/h.</div>',
-    disclaimerLead: "⚠ For Clinical Decision Support only.",
-    disclaimerBody: "Results must be verified by a licensed professional. Not for direct patient use.",
-    devCredit: "Developed by",
-    // Help modal
-    helpTitle: "Help & Glossary",
-    helpTabNa: "Hyponatremia",
-    helpTabK: "Hypokalemia",
-    helpNaFormulaTerm: "Formula Basis",
-    helpNaFormulaDesc: '<div class="font-mono text-xs text-slate-400 mb-1">Na Deficit (mEq) = TBW × (Target Na − Current Na)</div>TBW (Total Body Water) = Weight × factor (♂ adult 0.6 · ♀ adult 0.5 · ♂ elderly 0.5 · ♀ elderly 0.45). The deficit tells how much sodium must be infused to raise serum Na to target — but it must not all be given in 24h (ODS risk).',
-    helpSafe24Target: "The maximum serum Na value you should aim for within the first 24 hours, calculated as Current Na + 8 mEq/L (with absolute ceiling 10 mEq/L/24h). Faster correction risks Osmotic Demyelination Syndrome (ODS), especially in chronic hyponatremia.",
-    helpTotalVol: "The fluid volume that would deliver the entire calculated Na deficit. Shown for reference only — do NOT infuse all at once. Use it to plan multi-day correction (typical chronic hyponatremia needs 2–3 days).",
-    helpSafe24Vol: "The fluid volume that delivers exactly enough Na to raise serum Na by ≤8 mEq/L in 24h. This is what you actually order on Day 1. On Day 2 and beyond, repeat the same regimen until target reached, rechecking Na q4–6h.",
-    helpRate24: "Safe 24h Volume ÷ 24 hours. The infusion rate in mL/h to give continuously. For NaCl 3% this typically runs at 25–50 mL/h via infusion pump; never push hypertonic saline at maintenance fluid rates.",
-    helpAdrogue: '<div class="font-mono text-xs text-slate-400 mb-1">ΔNa per L = (Infusate Na − Serum Na) / (TBW + 1)</div>Predicts how much serum Na will rise after infusing 1 L of the chosen fluid. Useful sanity check — if 1 L of NaCl 3% would raise Na by 12 mEq/L, you should not give a full liter in 24h. Cross-check against the rate calculation.',
-    helpKFormulaTerm: "Formula Basis",
-    helpKFormulaDesc: '<div class="font-mono text-xs text-slate-400 mb-1">K Deficit (mEq) = (Target K − Current K) × Weight × 0.4</div>The 0.4 factor approximates the extracellular fluid space affected by acute repletion. This is the practical IV dose — NOT the entire total body deficit (which can be 200–400 mEq per 1 mEq/L drop and is restored over days via oral/diet). For 70 kg, K 2.5 → 4.0: 1.5 × 70 × 0.4 = 42 mEq ≈ 1 vial KCl 7.46% (50 mL).',
-    helpPIV: "Peripheral Intravenous line — a standard cannula in a forearm/hand vein. Safer to place but limits how concentrated and how fast you can infuse KCl. Maximum: 40 mEq/L concentration, 10 mEq/h rate (consensus safety limit to avoid endothelial injury and arrhythmia).",
-    helpTextbookSafe: "The international consensus upper limit for peripheral KCl infusion: dilute to ≤40 mEq/L (e.g., 20 mEq in 500 mL NS) and infuse at ≤10 mEq/h. This causes minimal venous irritation and is the published guideline standard (Kruse, UpToDate, NEJM).",
-    helpIndoPractice: "In Indonesian ED/ICU practice, KCl 50 mEq in NS 500 mL (= 100 mEq/L) is widely used via large-bore peripheral cannula (18G in cubital/forearm vein) when CVC is unavailable. This exceeds textbook safety but is accepted clinically with caution. Trade-off: faster correction vs. risk of pain, phlebitis, and infiltration. Use only if: large-bore IV, frequent site monitoring, patient can communicate pain, and no severe arrhythmia.",
-    helpCustomRateTerm: "Custom Rate / Slow Infusion",
-    helpCustomRateDesc: 'If the patient cannot tolerate the standard infusion rate (KCl burning, pain, phlebitis), use the "Slow rate" input on the recommended card to extend the per-bag duration. Example: change 50 mEq + NS 500 mL from 8 jam → 24 jam. This drops mL/h flow from 62 → 21 (less venous irritation) but slows mEq/h to 2.1. Useful when: KCl-induced pain at site, small/fragile veins, oral supplementation also given in parallel, or non-urgent correction.',
-    helpFooter: "All calculations are for clinical decision support only. Always verify against current guidelines and the patient's full clinical picture.",
-    customRate: "Slow rate (per bag):",
-    resetRate: "Reset",
-    customWarnSlow: "Custom rate: bag runs over {h}h. Flow {flow} mL/h · K rate {rate} mEq/h · total replacement time {total}h. Use this only for patients intolerant to standard rate.",
-    customWarnFast: "⚠ Custom rate too fast for PIV — exceeds 10 mEq/h limit. Reduce to {minH}h or longer per bag for peripheral, or use CVC.",
-    customWarnDual: "⚠ Combined rate {combined} mEq/h across 2 lines exceeds 10 mEq/h. Use {minH}h or longer per bag, or keep continuous ECG monitoring.",
-    customWarnCVC: "⚠ Too fast even for a central line — exceeds 20 mEq/h. Use {minH}h or longer per bag.",
-    mild: "Mild", moderate: "Moderate", severe: "Severe",
-    routeOralPIV: "Oral / PIV", routeIVPIV: "IV (PIV)", routeIVCVC: "IV (CVC)",
-    hourShort: "h", cycle: "cycle", cycles: "cycles",
-    recSlowMaint: "Slow Maintenance Drip",
-    recSlowMaintSub: "Mild / asymptomatic · low concentration over extended time",
-    recStdPIV: "Standard Peripheral IV",
-    recStdPIVSub: "Moderate deficit · single peripheral line",
-    recDualPIV: "Dual-Line Peripheral IV",
-    recDualPIVSub: "High deficit, CVC unavailable · 2 simultaneous PIV lines",
-    recCVC: "Central Line (CVC)",
-    recCVCSub: "Severe / monitored · high-concentration via CVC",
-    naOrderNote: "Total {vol} mL in 24 h. Bags needed: {bags} × 500 mL (stop at {vol} mL). Expected Na rise ≈ {rise} mEq/L.",
-    nsShortfall: "Reaching +{goal} with NS alone would need ≈ {need} L — use NaCl 3% if Na must rise.",
-    recRepeatNote: "Estimated deficit is {def} mEq: give 1 bag, recheck K, and repeat only if still low.",
-    recSingleNote: "Total dose: {dose} mEq over {dur} h · concentration {conc} mEq/L · rate {rate} mEq/h.",
-    recDualNote: "Combined rate ≈ {combined} mEq/h via 2 separate peripheral lines ({rate} mEq/h each). Combined rate is above 10 mEq/h: continuous ECG monitoring required.",
-    altSafeNote: "Rate {rate} mEq/h · {dose} mEq total over {dur} h.",
-    altStdNote: "Rate {rate} mEq/h · {dose} mEq total over {dur} h.",
-    altDualNote: "Combined rate {combined} mEq/h · {dose} mEq total over {dur} h · ECG monitoring required.",
-    altCVCNote: "Rate {rate} mEq/h · {dose} mEq total over {dur} h · ECG required.",
-    cvcReasonSevere: "Severe hypokalemia (K &lt;2.5 mEq/L) typically requires faster correction than peripheral route allows.",
-    cvcReasonECG: "ECG changes / arrhythmia present — rapid replacement via CVC indicated.",
-    cvcRateClause: "Required when rate &gt;10 mEq/h or concentration &gt;40 mEq/L. Continuous ECG monitoring.",
-    cvcUnavailable: "CVC unavailable — using Dual-Line PIV",
-    cvcUnavailableSingle: "CVC unavailable — single peripheral line",
-    oralKsrText: "Total ≈ {n} tablets (≈ {dose} mEq), split 2–3 doses/day",
-    oralAsparText: "Total ≈ {n} tablets — adjunct only (lower mEq/tab)",
-    dkaTitle: "⚠ DKA: DO NOT GIVE INSULIN YET",
-    dkaDesc: "K is below 3.3 mEq/L. Hold insulin and give KCl first; start insulin only when K ≥3.3 mEq/L. Recheck K every 2 h.",
-    ansTitle: "What to give",
-    ansNaEffect: "Should raise Na from {cur} to about {exp} mEq/L in 24 h. Safe limit: {max}.",
-    ansNaDays: "Day 1 of about {days}. Repeat each day until Na reaches {tgt}.",
-    ansNaRecheck: "Recheck Na every 2–4 h at first. If it rises faster than planned, stop the drip and call a senior.",
-    ansNaAlt: "Patient dehydrated (hypovolemic)? See the NaCl 0.9% option below. It raises Na much less.",
-    ansKEffect: "Gives {dose} mEq of potassium over {dur} h ({rate} mEq/h) through {route}.",
-    ansKRecheck: "Recheck K 2–4 h after each bag. Check magnesium too.",
-    routePeripheral: "a peripheral line", routeTwoPeripheral: "two separate peripheral lines", routeCentral: "a central line (CVC)",
-    howCalc: "How this was calculated"
-  },
-  id: {
-    title: "ElektroCalc",
-    subtitle: "Pendukung Keputusan Klinis · Penggantian Natrium & Kalium",
-    naTab: "Hiponatremia · Koreksi Na⁺",
-    kTab: "Hipokalemia · Koreksi K⁺",
-    patientInputs: "Data Pasien", step1: "Langkah 1",
-    weight: "Berat Badan (kg)", weightOpt: "Berat Badan (kg) — wajib", phWeight: "mis. 65",
-    gender: "Jenis Kelamin", male: "Laki-laki", female: "Perempuan",
-    ageGroup: "Kelompok Usia", adult: "Dewasa (<65)", elderly: "Lansia (≥65)",
-    currentNa: "Na Saat Ini (mEq/L)", targetNa: "Na Target (mEq/L)",
-    currentK: "K Saat Ini (mEq/L)", targetK: "K Target (mEq/L)",
-    clinicalContext: "Konteks Klinis",
-    ctxAsymp: "Asimptomatik / Rutin",
-    ctxSymp: "Simptomatik (kram, lemas)",
-    ctxCardiac: "Perubahan EKG / Aritmia",
-    ctxDKA: "KAD / Terapi insulin berjalan",
-    cvcAvail: "CVC Tersedia?",
-    cvcNo: "Tidak (hanya perifer)", cvcYes: "Ya (CVC tersedia)",
-    tbwFactors: "Faktor TBW",
-    tbwFactorsDesc: "♂ dewasa 0.6 · ♀ dewasa 0.5<br>♂ lansia 0.5 · ♀ lansia 0.45",
-    availConc: "Konsentrat Tersedia",
-    availConcDesc: "KCl 7.46% (Otsuka) = 1 mEq/mL<br>Vial standar: 25 mL = 25 mEq",
-    calculate: "Hitung", reset: "Reset",
-    awaitingInputs: "Menunggu Input",
-    awaitingNaDesc: "Masukkan data pasien dan tekan Hitung untuk membuat rencana penggantian.",
-    awaitingKDesc: "Masukkan K saat ini dan target untuk membuat strategi penggantian.",
-    deficitSummary: "Ringkasan Defisit",
-    tbw: "Cairan tubuh total", deltaNa: "Kenaikan Na yang dibutuhkan", naDeficitLabel: "Defisit Na", safeTarget: "Na maks. setelah 24 jam",
-    formulaNa: "Defisit Na = TBW × (Na Target − Na Saat Ini)",
-    odsTitle: "⚠ RISIKO SINDROM DEMIELINISASI OSMOTIK (ODS)",
-    odsDesc: '<span class="text-red-300 font-semibold">Kecepatan koreksi maksimum: &lt;8 mEq/L per 24 jam</span> (batas mutlak 10 mEq/L/24j, 18 mEq/L/48j). Risiko tertinggi pada hiponatremia kronis, alkoholisme, malnutrisi, hipokalemia, penyakit hati. Bila overkoreksi: <span class="font-mono">D5W ± DDAVP</span> untuk menurunkan kembali. Periksa Na ulang tiap 4–6 jam.',
-    hypertonicLabel: "Hipertonis", hypertonicBadge: "Hipertonis",
-    isotonicLabel: "Isotonis", isotonicBadge: "Isotonis",
-    totalVolFull: "Koreksi penuh (beberapa hari)",
-    safe24Vol: "Berikan dalam 24 jam pertama", rate24: "Kecepatan pompa",
-    adrogue: "Kenaikan Na per 1 L (Adrogué)",
-    suggestedOrder: "Resep Saran", orderReady: "Siap ditulis",
-    bolusOption: "Opsi bolus: 100–150 mL dalam 10 menit × hingga 3 dosis untuk hiponatremia berat simptomatik (kejang, koma).",
-    nsUsage: "Pilihan utama untuk hiponatremia hipovolemik. Hindari pada SIADH/euvolemik.",
-    nsNotApplicableTitle: "NaCl 0.9% tidak sesuai.",
-    nsNotApplicableDesc: "Serum Na ≥154 mEq/L berarti NaCl 0.9% tidak menaikkan Na. Gunakan NaCl 3%.",
-    naPearls: '<div><span class="text-blue-300 font-semibold">Klasifikasi dulu:</span> hipovolemik vs euvolemik (SIADH) vs hipervolemik (CHF, sirosis) — menentukan pilihan cairan.</div><div><span class="text-blue-300 font-semibold">Berat simptomatik</span> (kejang, koma): bolus NaCl 3% 100–150 mL × 1–3, target ΔNa 4–6 mEq/L akut, kemudian stop.</div><div><span class="text-blue-300 font-semibold">Periksa Na tiap 2–4j</span> awalnya; tiap 6j bila stabil. Pantau urin (risiko auto-koreksi).</div>',
-    multiDayNote: "Rencana multi-hari: koreksi penuh Na {cur} → {tgt} memerlukan ~{days} hari pada laju ≤8 mEq/L per 24 jam. Ulang regimen 24 jam tiap hari, cek Na ulang tiap 4–6 jam sampai target tercapai.",
-    severityDeficit: "Tingkat Keparahan & Defisit",
-    deltaK: "ΔK Target", estDeficit: "Estimasi Defisit", recRoute: "Rute yang Direkomendasikan",
-    deficitRoundNote: "Defisit kurang dari 1 vial; regimen dibulatkan ke minimum {n} mEq (1 vial).",
-    deficitRule: "Rumus: Defisit K (mEq) = (K Target − K Saat Ini) × Berat Badan × 0.4. Mengisi kebutuhan ECF/redistribusi; pool intraseluler dipulihkan bertahap via asupan oral.",
-    cvcRecTitle: "⚠ CENTRAL VENOUS CATHETER (CVC) DIREKOMENDASIKAN",
-    recommendedBadge: "Rekomendasi",
-    altRegimens: "Alternatif Regimen", reference: "Referensi",
-    altConservPIV: "PIV Tunggal Konservatif",
-    altConservPIVDesc: "1 flakon 25 mEq dalam 500 mL · 50 mEq/L · 6.3 mEq/jam",
-    altStdPIV: "PIV Tunggal Standar",
-    altStdPIVDesc: "Praktik umum Indonesia · 100 mEq/L · IV perifer besar",
-    altDualPIV: "PIV Dua Jalur",
-    altDualPIVDesc: "Defisit tinggi, tanpa CVC · 2 jalur perifer simultan",
-    altCVC: "CVC Konsentrasi Tinggi",
-    altCVCDesc: "Berat / termonitor · 200 mEq/L · EKG kontinu",
-    safeBadge: "Aman", cautionBadge: "Hati-hati", cvcOnly: "Hanya CVC",
-    line: "Jalur", piv: "PIV",
-    conc: "Konsentrasi", rate: "Kecepatan", duration: "Durasi",
-    oralSupp: "Suplementasi Oral", outpatientMild: "Rawat Jalan · Ringan",
-    oralUsage: "Oral dipilih bila K ≥3.0, asimptomatik, absorpsi GI baik. Maks 40 mEq/dosis; dibagi sepanjang hari. Diminum bersama makanan.",
-    kPearls: '<div><span class="text-blue-300 font-semibold">Selalu periksa Mg:</span> hipomagnesemia menyebabkan hipokalemia refrakter. Berikan MgSO₄ paralel.</div><div><span class="text-blue-300 font-semibold">Fungsi ginjal:</span> kurangi dosis bila eGFR &lt;30 atau oliguria — risiko hiperkalemia.</div><div><span class="text-blue-300 font-semibold">Pelarut:</span> gunakan NS, bukan D5W (dekstrosa → insulin → K masuk intraseluler, K bisa turun paradoksal).</div><div><span class="text-blue-300 font-semibold">Periksa K ulang</span> 2–4j setelah tiap penggantian; lebih cepat bila ada perubahan EKG atau kecepatan &gt;10 mEq/j.</div>',
-    disclaimerLead: "⚠ Hanya untuk Pendukung Keputusan Klinis.",
-    disclaimerBody: "Hasil harus diverifikasi oleh tenaga medis berlisensi. Bukan untuk penggunaan langsung pada pasien.",
-    devCredit: "Dikembangkan oleh",
-    // Help modal
-    helpTitle: "Bantuan & Glosarium",
-    helpTabNa: "Hiponatremia",
-    helpTabK: "Hipokalemia",
-    helpNaFormulaTerm: "Dasar Rumus",
-    helpNaFormulaDesc: '<div class="font-mono text-xs text-slate-400 mb-1">Defisit Na (mEq) = TBW × (Na Target − Na Saat Ini)</div>TBW (Total Body Water) = Berat Badan × faktor (♂ dewasa 0.6 · ♀ dewasa 0.5 · ♂ lansia 0.5 · ♀ lansia 0.45). Defisit menunjukkan berapa banyak natrium harus diinfuskan untuk menaikkan Na serum ke target — namun tidak boleh diberikan seluruhnya dalam 24 jam (risiko ODS).',
-    helpSafe24Target: "Nilai Na serum maksimum yang boleh dicapai dalam 24 jam pertama, dihitung sebagai Na Saat Ini + 8 mEq/L (batas mutlak 10 mEq/L/24j). Koreksi lebih cepat berisiko Sindrom Demielinisasi Osmotik (ODS), terutama pada hiponatremia kronis.",
-    helpTotalVol: "Volume cairan yang akan memberikan seluruh defisit Na. Ditampilkan hanya untuk referensi — JANGAN diinfuskan sekaligus. Gunakan untuk perencanaan koreksi multi-hari (hiponatremia kronis biasanya butuh 2–3 hari).",
-    helpSafe24Vol: "Volume cairan yang memberikan Na cukup untuk menaikkan Na serum ≤8 mEq/L dalam 24 jam. Inilah yang Anda resepkan pada Hari 1. Pada Hari 2 dan seterusnya, ulang regimen yang sama hingga target tercapai, dengan pemeriksaan Na ulang tiap 4–6 jam.",
-    helpRate24: "Volume Aman 24 Jam ÷ 24 jam. Kecepatan infus dalam mL/jam yang diberikan kontinu. Untuk NaCl 3% biasanya 25–50 mL/jam via infusion pump; jangan pernah memberikan saline hipertonis dengan kecepatan cairan maintenance.",
-    helpAdrogue: '<div class="font-mono text-xs text-slate-400 mb-1">ΔNa per L = (Na Infus − Na Serum) / (TBW + 1)</div>Memprediksi berapa banyak Na serum akan naik setelah infus 1 L cairan terpilih. Sebagai pengecekan — jika 1 L NaCl 3% akan menaikkan Na 12 mEq/L, jangan berikan 1 L penuh dalam 24 jam. Bandingkan dengan perhitungan kecepatan.',
-    helpKFormulaTerm: "Dasar Rumus",
-    helpKFormulaDesc: '<div class="font-mono text-xs text-slate-400 mb-1">Defisit K (mEq) = (K Target − K Saat Ini) × Berat Badan × 0.4</div>Faktor 0.4 mendekati ruang cairan ekstraseluler yang terpengaruh repletion akut. Inilah dosis IV praktis — BUKAN defisit total tubuh (yang bisa 200–400 mEq per 1 mEq/L penurunan, dan diisi bertahap via oral/makanan). Untuk 70 kg, K 2.5 → 4.0: 1.5 × 70 × 0.4 = 42 mEq ≈ 1 vial KCl 7.46% (50 mL).',
-    helpPIV: "Peripheral Intravenous — kanul standar di vena lengan/tangan. Lebih aman dipasang namun membatasi konsentrasi dan kecepatan infus KCl. Maksimum: konsentrasi 40 mEq/L, kecepatan 10 mEq/jam (batas aman konsensus untuk menghindari cedera endotel dan aritmia).",
-    helpTextbookSafe: "Batas atas konsensus internasional untuk infus KCl perifer: dilusi ≤40 mEq/L (mis. 20 mEq dalam 500 mL NS), kecepatan ≤10 mEq/jam. Iritasi vena minimal, standar guideline (Kruse, UpToDate, NEJM).",
-    helpIndoPractice: "Pada praktik IGD/ICU Indonesia, KCl 50 mEq dalam NS 500 mL (= 100 mEq/L) lazim digunakan via kanul perifer large-bore (18G di vena kubital/lengan) bila CVC tidak tersedia. Melebihi batas textbook namun diterima klinis dengan kehati-hatian. Trade-off: koreksi lebih cepat vs. risiko nyeri, flebitis, dan infiltrasi. Gunakan hanya bila: IV large-bore, monitoring site sering, pasien dapat mengkomunikasikan nyeri, dan tanpa aritmia berat.",
-    helpCustomRateTerm: "Kecepatan Kustom / Infus Lambat",
-    helpCustomRateDesc: 'Bila pasien tidak dapat mentoleransi kecepatan infus standar (rasa terbakar KCl, nyeri, flebitis), gunakan input "Kecepatan lambat" pada kartu rekomendasi untuk memperpanjang durasi per botol. Contoh: ubah 50 mEq + NS 500 mL dari 8 jam → 24 jam. Aliran mL/jam turun dari 62 → 21 (iritasi vena lebih rendah) namun mEq/jam turun ke 2.1. Berguna saat: nyeri KCl di lokasi infus, vena kecil/rapuh, suplementasi oral diberikan paralel, atau koreksi non-urgen.',
-    helpFooter: "Semua perhitungan hanya untuk pendukung keputusan klinis. Selalu verifikasi terhadap pedoman terkini dan gambaran klinis pasien secara utuh.",
-    customRate: "Kecepatan lambat (per botol):",
-    resetRate: "Reset",
-    customWarnSlow: "Kecepatan kustom: botol berjalan {h} jam. Aliran {flow} mL/jam · laju K {rate} mEq/jam · total waktu pemberian {total} jam. Gunakan hanya untuk pasien yang tidak toleran kecepatan standar.",
-    customWarnFast: "⚠ Kecepatan kustom terlalu cepat untuk PIV — melebihi batas 10 mEq/jam. Perpanjang ke {minH} jam per botol untuk perifer, atau gunakan CVC.",
-    customWarnDual: "⚠ Kecepatan gabungan {combined} mEq/jam di 2 jalur melebihi 10 mEq/jam. Gunakan {minH} jam atau lebih per botol, atau pantau EKG kontinu.",
-    customWarnCVC: "⚠ Terlalu cepat bahkan untuk jalur sentral — melebihi 20 mEq/jam. Gunakan {minH} jam atau lebih per botol.",
-    mild: "Ringan", moderate: "Sedang", severe: "Berat",
-    routeOralPIV: "Oral / PIV", routeIVPIV: "IV (PIV)", routeIVCVC: "IV (CVC)",
-    hourShort: "jam", cycle: "siklus", cycles: "siklus",
-    recSlowMaint: "Drip Pemeliharaan Lambat",
-    recSlowMaintSub: "Ringan / asimptomatik · konsentrasi rendah, waktu lama",
-    recStdPIV: "PIV Perifer Standar",
-    recStdPIVSub: "Defisit sedang · satu jalur perifer",
-    recDualPIV: "PIV Perifer Dua Jalur",
-    recDualPIVSub: "Defisit tinggi, CVC tidak tersedia · 2 jalur PIV simultan",
-    recCVC: "Jalur Sentral (CVC)",
-    recCVCSub: "Berat / termonitor · konsentrasi tinggi via CVC",
-    naOrderNote: "Total {vol} mL dalam 24 jam. Botol yang dibutuhkan: {bags} × 500 mL (hentikan pada {vol} mL). Perkiraan kenaikan Na ≈ {rise} mEq/L.",
-    nsShortfall: "Untuk naik +{goal} dengan NS saja butuh ≈ {need} L — gunakan NaCl 3% bila Na harus naik.",
-    recRepeatNote: "Estimasi defisit {def} mEq: berikan 1 kantong, cek ulang K, ulangi hanya bila masih rendah.",
-    recSingleNote: "Dosis total: {dose} mEq selama {dur} jam · konsentrasi {conc} mEq/L · kecepatan {rate} mEq/jam.",
-    recDualNote: "Kecepatan gabungan ≈ {combined} mEq/jam via 2 jalur perifer terpisah ({rate} mEq/jam per jalur). Kecepatan gabungan di atas 10 mEq/jam: wajib pantau EKG kontinu.",
-    altSafeNote: "Kecepatan {rate} mEq/j · total {dose} mEq selama {dur} jam.",
-    altStdNote: "Kecepatan {rate} mEq/j · total {dose} mEq selama {dur} jam.",
-    altDualNote: "Kecepatan gabungan {combined} mEq/j · total {dose} mEq selama {dur} jam · wajib pantau EKG.",
-    altCVCNote: "Kecepatan {rate} mEq/j · total {dose} mEq selama {dur} jam · EKG wajib.",
-    cvcReasonSevere: "Hipokalemia berat (K &lt;2.5 mEq/L) umumnya memerlukan koreksi lebih cepat dari batas perifer.",
-    cvcReasonECG: "Terdapat perubahan EKG / aritmia — penggantian cepat via CVC diindikasikan.",
-    cvcRateClause: "Wajib bila kecepatan &gt;10 mEq/j atau konsentrasi &gt;40 mEq/L. Pantau EKG kontinu.",
-    cvcUnavailable: "CVC tidak tersedia — gunakan PIV Dua Jalur",
-    cvcUnavailableSingle: "CVC tidak tersedia — satu jalur perifer",
-    oralKsrText: "Total ≈ {n} tablet (≈ {dose} mEq), dibagi 2–3 dosis/hari",
-    oralAsparText: "Total ≈ {n} tablet — adjuvan saja (mEq/tablet lebih rendah)",
-    dkaTitle: "⚠ KAD: JANGAN BERI INSULIN DULU",
-    dkaDesc: "K di bawah 3.3 mEq/L. Tunda insulin dan berikan KCl lebih dulu; mulai insulin hanya bila K ≥3.3 mEq/L. Periksa K ulang tiap 2 jam.",
-    ansTitle: "Yang diberikan",
-    ansNaEffect: "Diperkirakan menaikkan Na dari {cur} menjadi sekitar {exp} mEq/L dalam 24 jam. Batas aman: {max}.",
-    ansNaDays: "Hari ke-1 dari sekitar {days} hari. Ulangi tiap hari sampai Na mencapai {tgt}.",
-    ansNaRecheck: "Periksa Na tiap 2–4 jam di awal. Bila naik lebih cepat dari rencana, hentikan infus dan hubungi senior.",
-    ansNaAlt: "Pasien dehidrasi (hipovolemik)? Lihat opsi NaCl 0.9% di bawah. Kenaikan Na-nya jauh lebih kecil.",
-    ansKEffect: "Memberikan {dose} mEq kalium selama {dur} jam ({rate} mEq/jam) melalui {route}.",
-    ansKRecheck: "Periksa K 2–4 jam setelah tiap botol. Periksa juga magnesium.",
-    routePeripheral: "jalur perifer", routeTwoPeripheral: "dua jalur perifer terpisah", routeCentral: "jalur sentral (CVC)",
-    howCalc: "Cara perhitungan"
-  }
-};
-
-let lang = 'en';
-const t = (k) => (I18N[lang] && I18N[lang][k] !== undefined) ? I18N[lang][k] : (I18N.en[k] || k);
-const fill = (str, params) => str.replace(/\{(\w+)\}/g, (_, k) => params[k] ?? '');
-
-function setLang(l) {
-  lang = l;
-  document.getElementById('lang-en').classList.toggle('active', l === 'en');
-  document.getElementById('lang-id').classList.toggle('active', l === 'id');
-  document.documentElement.lang = l;
-
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    const k = el.dataset.i18n;
-    if (I18N[l][k] !== undefined) el.textContent = I18N[l][k];
-  });
-  document.querySelectorAll('[data-i18n-html]').forEach(el => {
-    const k = el.dataset.i18nHtml;
-    if (I18N[l][k] !== undefined) el.innerHTML = I18N[l][k];
-  });
-  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
-    const k = el.dataset.i18nPh;
-    if (I18N[l][k] !== undefined) el.placeholder = I18N[l][k];
-  });
-
-  // Re-render dynamic results
-  if (!document.getElementById('na-results').classList.contains('hidden')) calculateNa(true);
-  if (!document.getElementById('k-results').classList.contains('hidden')) calculateK(true);
+const $ = id => document.getElementById(id)
+let lang = 'en', tab = 'na'
+const t = (en,id) => lang === 'id' ? id : en
+const num = (x,d=2) => x.toLocaleString(lang,{maximumFractionDigits:d})
+function toggleTheme(){
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+  document.documentElement.dataset.theme = theme
+  try {localStorage.setItem('ec-theme',theme)} catch {}
+  themeLabel()
 }
-
-// ==================== TABS ====================
-function switchTab(tab) {
-  const map = { na: ['panel-na','tab-na'], k: ['panel-k','tab-k'] };
-  Object.keys(map).forEach(key => {
-    document.getElementById(map[key][0]).classList.toggle('hidden', key !== tab);
-    const ts = document.getElementById(map[key][1]);
-    ts.classList.toggle('tab-active', key === tab);
-    ts.classList.toggle('tab-inactive', key !== tab);
-  });
+function themeLabel(){
+  const dark = document.documentElement.dataset.theme === 'dark'
+  $('theme-btn').setAttribute('aria-pressed',dark)
+  $('theme-btn').ariaLabel = $('theme-btn').title = t('Dark mode','Mode gelap')
 }
-
-// ==================== HELP MODAL ====================
-function openHelp() {
-  document.getElementById('help-modal').classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
+function openHelp(){ $('help').showModal() }
+function setLang(l){
+  const values = new FormData($('inputs'))
+  lang=l
+  render()
+  for(const [key,v] of values) $(key).value=v
+  update()
 }
-function closeHelp() {
-  document.getElementById('help-modal').classList.add('hidden');
-  document.body.style.overflow = '';
+function field(id,label,control){
+  return `<div><label class="lbl" for="${id}">${label}</label>${control}</div>`
 }
-function closeHelpOnBackdrop(e) {
-  if (e.target.id === 'help-modal') closeHelp();
+function entry(id,label,example,value=''){
+  return field(id,label,`<input class="input-field" id="${id}" name="${id}" inputmode="decimal" placeholder="${t('e.g.','mis.')} ${num(example)}" value="${value}">`)
 }
-function switchHelpTab(tab) {
-  document.getElementById('help-content-na').classList.toggle('hidden', tab !== 'na');
-  document.getElementById('help-content-k').classList.toggle('hidden', tab !== 'k');
-  document.getElementById('help-tab-na').classList.toggle('active', tab === 'na');
-  document.getElementById('help-tab-k').classList.toggle('active', tab === 'k');
+function select(id,label,items){
+  return field(id,label,`<select class="input-field" name="${id}" id="${id}">${items.map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>`)
 }
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeHelp();
-});
-
-// ==================== UTILS ====================
-const round = (n, d=1) => {
-  if (!isFinite(n)) return '—';
-  const p = Math.pow(10, d);
-  return (Math.round(n * p) / p).toLocaleString('en-US');
-};
-const pluralCycles = (n) => `${n} ${t(n === 1 ? 'cycle' : 'cycles')}`;
-
-// ==================== NA REGIMEN BUILDER ====================
-// Continuous pump order that never exceeds the safe 24h volume:
-// the rate is rounded DOWN, so the delivered volume is always <= volume24h.
-// (Previously the order rounded to whole 500 mL bags, which could exceed the
-//  safe volume, e.g. 246 mL safe -> 500 mL ordered.)
-function buildNaRegimen(volume24h, fluidLabel, infusateNa, curNa, tbw, bagSize=500) {
-  if (!isFinite(volume24h) || volume24h <= 0) return null;
-  const rate = Math.floor((volume24h / 24) * 10) / 10;
-  const actualVol = Math.round(rate * 24);
-  const bags = Math.max(1, Math.ceil(actualVol / bagSize));
-  // Adrogue-Madias expected rise for the volume actually ordered
-  const rise = ((infusateNa - curNa) / (tbw + 1)) * (actualVol / 1000);
-  return {
-    orderString: `${fluidLabel} ${rate} mL/${t('hourShort')} × 24 ${t('hourShort')}`,
-    actualVol, rate, bags, rise
-  };
-}
-
-// ==================== HYPONATREMIA ====================
-function calculateNa(rerender=false) {
-  const weight = parseFloat(document.getElementById('na-weight').value);
-  const gender = document.getElementById('na-gender').value;
-  const age    = document.getElementById('na-age').value;
-  const curNa  = parseFloat(document.getElementById('na-current').value);
-  const tgtNa  = parseFloat(document.getElementById('na-target').value);
-
-  if (!weight || !curNa || !tgtNa) {
-    if (!rerender) alert(lang === 'id' ? 'Mohon isi Berat Badan, Na Saat Ini, dan Na Target.' : 'Please fill Weight, Current Na, and Target Na.');
-    return;
-  }
-  if (tgtNa <= curNa) {
-    if (!rerender) alert(lang === 'id' ? 'Na Target harus lebih tinggi.' : 'Target Na must be higher than Current Na.');
-    return;
-  }
-
-  let tbwFactor = 0.6;
-  if (gender === 'male'   && age === 'adult')   tbwFactor = 0.60;
-  if (gender === 'female' && age === 'adult')   tbwFactor = 0.50;
-  if (gender === 'male'   && age === 'elderly') tbwFactor = 0.50;
-  if (gender === 'female' && age === 'elderly') tbwFactor = 0.45;
-
-  const tbw       = weight * tbwFactor;
-  const delta     = tgtNa - curNa;
-  const deficit   = tbw * delta;
-  const MAX_24H   = 8;
-  const safe24Tgt = Math.min(tgtNa, curNa + MAX_24H);
-  const safeDef24 = tbw * (safe24Tgt - curNa);
-
-  const NACL3_NA = 513, NS_NA = 154;
-  const nacl3VolFull = (deficit / NACL3_NA) * 1000;
-  const nsVolFull    = curNa < NS_NA ? (deficit / NS_NA) * 1000 : null;
-  const nacl3Vol24 = (safeDef24 / NACL3_NA) * 1000;
-  const nacl3Rate  = nacl3Vol24 / 24;
-  const nsVol24    = curNa < NS_NA ? (safeDef24 / NS_NA) * 1000 : null;
-  const nsRate     = nsVol24 !== null ? nsVol24 / 24 : null;
-  const adrogueNaCl3 = (NACL3_NA - curNa) / (tbw + 1);
-  const adrogueNS    = (NS_NA    - curNa) / (tbw + 1);
-
-  let sevKey, sevClass;
-  if (curNa >= 130)      { sevKey = 'mild';     sevClass = 'b-amber'; }
-  else if (curNa >= 125) { sevKey = 'moderate'; sevClass = 'b-amber'; }
-  else                   { sevKey = 'severe';   sevClass = 'b-red';   }
-  const sevBadge = document.getElementById('na-severity-badge');
-  sevBadge.className = 'badge ' + sevClass;
-  sevBadge.textContent = `${t(sevKey)} · Na ${curNa}`;
-
-  document.getElementById('na-tbw').textContent         = round(tbw, 1);
-  document.getElementById('na-delta').textContent       = round(delta, 1);
-  document.getElementById('na-deficit').textContent     = round(deficit, 0);
-  document.getElementById('na-safe-target').textContent = round(safe24Tgt, 1);
-
-  // Multi-day correction note
-  const daysNeeded = Math.ceil(delta / 8);
-  const multiDayEl = document.getElementById('na-multiday-note');
-  if (daysNeeded > 1) {
-    multiDayEl.classList.remove('hidden');
-    multiDayEl.textContent = fill(t('multiDayNote'), { cur: curNa, tgt: tgtNa, days: daysNeeded });
+function render(){
+  document.documentElement.lang=lang
+  themeLabel()
+  $('close').textContent=t('Close','Tutup')
+  $('version').textContent=self.APP_VERSION
+  for(const l of ['en','id']) $('lang-'+l).classList.toggle('active',lang===l)
+  const names={na:t('Sodium','Natrium')+' · Na⁺',k:t('Potassium','Kalium')+' · K⁺',mg:'Magnesium · Mg²⁺'}
+  $('tabs').innerHTML=Object.entries(names).map(([k,v])=>`<button id="tab-${k}" aria-pressed="${tab===k}" class="tab tab-${tab===k?'active':'inactive'}" onclick="if(tab!=='${k}'){tab='${k}';render()}">${v}</button>`).join('')
+  const na=tab==='na', mg=tab==='mg'
+  const choose=['',t('Choose…','Pilih…')]
+  let fields=entry('current',t('Current level','Kadar saat ini')+(mg?'':' (mEq/L)'),na?118:mg?0.55:2.9)
+  if(mg) fields+=select('unit',t('Lab unit','Satuan lab'),[choose,['mmol','mmol/L'],['mg','mg/dL']])
+  const danger=na?t('Seizures or reduced consciousness','Kejang atau kesadaran menurun'):t('ECG changes, arrhythmia or severe symptoms','Perubahan EKG, aritmia, atau gejala berat')
+  fields+=select('status',t('Clinical assessment','Penilaian klinis'),[choose,['urgent',na?t('Severe symptoms','Gejala berat'):t('ECG / severe symptoms','EKG abnormal / gejala berat')],['stable',t('Stable, no symptoms','Stabil, tanpa gejala')],['other',t('Other symptoms or uncertain','Gejala lain atau belum pasti')]])
+  fields+='<div class="ref">'+danger+' → '+t('urgent assessment','evaluasi segera')+'</div>'
+  if(na){
+    fields+=entry('goal',t('Eventual goal (mEq/L)','Target akhir (mEq/L)'),135,135)
+      +field('rise',t('Target rise in 24 hours','Target kenaikan dalam 24 jam')+' · <output id="delta"></output>','<input id="rise" name="rise" type="range" min="1" max="6" step="0.5" value="4">')
+      +entry('weight',t('Weight (kg)','Berat badan (kg)'),60)
+      +select('factor',t('Estimated body water','Perkiraan air tubuh'),[choose,['0.6',t('Adult male','Pria dewasa')+' · 60%'],['0.5',t('Adult female / older male','Wanita dewasa / pria lansia')+' · 50%'],['0.45',t('Older female','Wanita lansia')+' · 45%']])
+      +select('baseline',t('Before any correction in the last 24 h?','Belum ada koreksi dalam 24 jam terakhir?'),[choose,['yes',t('Yes, confirmed hypotonic','Ya, hipotonik terkonfirmasi')],['no',t('No or uncertain','Tidak atau belum pasti')]])
   } else {
-    multiDayEl.classList.add('hidden');
+    if(!mg) fields+=entry('goal',t('Goal (mEq/L)','Target (mEq/L)'),4,4)
+    fields+=select('renal',t('Kidney function and urine output','Fungsi ginjal dan produksi urine'),[choose,['ok',t('Both normal','Keduanya normal')],['risk',t('Impaired or uncertain','Terganggu atau belum pasti')]])
+      +select('oral',t('Can take oral treatment?','Bisa menerima obat oral?'),[choose,['yes',t('Yes','Ya')],['no',t('No','Tidak')]])
   }
-
-  document.getElementById('nacl3-volume').textContent  = round(nacl3VolFull, 0);
-  document.getElementById('nacl3-vol24').textContent   = round(nacl3Vol24, 0);
-  document.getElementById('nacl3-rate').textContent    = round(nacl3Rate, 1);
-  document.getElementById('nacl3-adrogue').textContent = round(adrogueNaCl3, 1);
-
-  const nacl3Reg = buildNaRegimen(nacl3Vol24, 'NaCl 3%', NACL3_NA, curNa, tbw);
-  document.getElementById('nacl3-rate').textContent = round(nacl3Reg.rate, 1);
-  document.getElementById('nacl3-order').textContent = nacl3Reg.orderString;
-  document.getElementById('nacl3-order-note').textContent =
-    fill(t('naOrderNote'), { vol: round(nacl3Reg.actualVol, 0), bags: nacl3Reg.bags, rise: round(nacl3Reg.rise, 1) });
-
-  // ----- Answer card (plain language) -----
-  const goal = safe24Tgt - curNa;
-  document.getElementById('na-ans-order').textContent = nacl3Reg.orderString;
-  document.getElementById('na-ans-effect').textContent =
-    fill(t('ansNaEffect'), { cur: curNa, exp: round(curNa + nacl3Reg.rise, 0), max: round(safe24Tgt, 0) });
-  document.getElementById('na-ans-bags').textContent =
-    fill(t('naOrderNote'), { vol: round(nacl3Reg.actualVol, 0), bags: nacl3Reg.bags, rise: round(nacl3Reg.rise, 1) });
-  const ansDays = document.getElementById('na-ans-days');
-  ansDays.classList.toggle('hidden', daysNeeded <= 1);
-  ansDays.textContent = fill(t('ansNaDays'), { days: daysNeeded, tgt: tgtNa });
-
-  if (nsVolFull !== null) {
-    document.getElementById('ns-applicable').classList.remove('hidden');
-    document.getElementById('ns-not-applicable').classList.add('hidden');
-    document.getElementById('ns-volume').textContent  = round(nsVolFull, 0);
-    document.getElementById('ns-vol24').textContent   = round(nsVol24, 0);
-    document.getElementById('ns-rate').textContent    = round(nsRate, 1);
-    document.getElementById('ns-adrogue').textContent = round(adrogueNS, 1);
-    const nsReg = buildNaRegimen(nsVol24, 'NaCl 0.9%', NS_NA, curNa, tbw);
-    document.getElementById('ns-rate').textContent = round(nsReg.rate, 1);
-    document.getElementById('ns-order').textContent = nsReg.orderString;
-    let nsNote = fill(t('naOrderNote'), { vol: round(nsReg.actualVol, 0), bags: nsReg.bags, rise: round(nsReg.rise, 1) });
-    // The deficit method ignores the water that comes with NS, so NS raises Na far less than the deficit implies.
-    if (adrogueNS > 0 && nsReg.rise < 0.75 * goal) {
-      nsNote += ' ' + fill(t('nsShortfall'), { rise: round(nsReg.rise, 1), goal: round(goal, 0), need: round(goal / adrogueNS, 1) });
-    }
-    document.getElementById('ns-order-note').textContent = nsNote;
-  } else {
-    document.getElementById('ns-applicable').classList.add('hidden');
-    document.getElementById('ns-not-applicable').classList.remove('hidden');
+  $('inputs').innerHTML='<h2 class="h2">'+t('Patient details','Data pasien')+'</h2>'+fields+'<button class="btn btn-ghost" type="button" onclick="render()">'+t('Clear patient','Hapus data pasien')+'</button>'
+  $('scope').innerHTML=t('Adults only. For clinical review. Verify with local protocols before treatment.','Khusus dewasa. Untuk tinjauan klinis. Periksa protokol setempat sebelum terapi.')+' <button type="button" style="color:inherit;text-decoration:underline;background:none;border:none" onclick="openHelp()">'+t('Sources','Referensi')+'</button>'
+  update()
+}
+function read(id){
+  const s=$(id).value.trim()
+  return /^\d+(?:[.,]\d+)?$/.test(s)?Number(s.replace(',','.')):NaN
+}
+function show(title,body='',extra=''){
+  const expanded = !!document.querySelector('#result details[open]')
+  $('result').innerHTML='<h2 class="h2">'+title+'</h2>'+(body?'<p>'+body+'</p>':'')+extra
+  const details=document.querySelector('#result details')
+  if(details && expanded) details.open=true
+}
+function update(){
+  const na=tab==='na', mg=tab==='mg', status=$('status').value
+  const rise=na?+ $('rise').value:0
+  if(na) $('delta').textContent='+'+num(rise)+' mEq/L'
+  $('notes').innerHTML=na?t('Why stop at +6?','Mengapa hanya sampai +6?'):t('What to check','Yang perlu diperiksa')
+  $('notes').innerHTML='<b>'+$('notes').innerHTML+'</b><p style="margin-top:8px">'+(na?t('A limit is not a goal. For high risk of osmotic demyelination, aim for 4–6 and avoid exceeding 8 mEq/L in any 24 hours. Check sodium frequently and track urine output. Potassium replacement and water loss can accelerate the rise.','Batas bukan target. Bila risiko demielinisasi osmotik tinggi, targetkan 4–6 dan jangan melebihi 8 mEq/L dalam setiap 24 jam. Pantau natrium secara berkala dan catat produksi urine. Koreksi kalium dan kehilangan air dapat mempercepat kenaikan.'):mg?t('Check potassium, calcium and kidney function. Recheck magnesium after each IV dose.','Periksa kalium, kalsium, dan fungsi ginjal. Periksa ulang magnesium setelah setiap dosis IV.'):t('Check ECG, magnesium, kidney function and ongoing losses. Recheck potassium before further replacement. Never give IV potassium by direct push.','Periksa EKG, magnesium, fungsi ginjal, dan kehilangan kalium yang berlanjut. Periksa ulang kalium sebelum dosis berikutnya. Jangan berikan kalium melalui suntikan IV langsung.'))+'</p>'
+  const x=read('current')
+  const level=mg?($('unit').value==='mg'?x/2.4305:$('unit').value?x:NaN):x
+  const urgent=status==='urgent'||(level>0 && (mg?level<0.5:na?level<=105:level<=2.5))
+  for(const el of $('inputs').querySelectorAll('#status, #goal, #weight, #factor, #baseline, #renal, #oral, #rise')){
+    if(el.id!=='status') el.parentElement.hidden=urgent||status==='other'
   }
-
-  document.getElementById('na-empty').classList.add('hidden');
-  document.getElementById('na-results').classList.remove('hidden');
+  if(urgent && na && status!=='urgent') return show(t('Very low sodium. Seek urgent specialist care.','Natrium sangat rendah. Segera konsultasi spesialis.'))
+  if(urgent)
+    return show(t('Urgent hospital assessment','Segera evaluasi di rumah sakit'),na?t('Use the emergency hyponatremia protocol now. Do not wait for a 24-hour calculation.','Segera gunakan protokol hiponatremia darurat. Jangan menunggu perhitungan 24 jam.'):t('Start cardiac monitoring and obtain immediate clinical review for IV replacement. Follow the hospital protocol.','Mulai pemantauan jantung dan segera minta evaluasi klinis untuk koreksi IV. Ikuti protokol rumah sakit.'))
+  if(status==='other') return show(t('Assess symptoms now','Segera evaluasi gejala'),t('Routine estimates are unavailable until urgency is assessed.','Tentukan urgensi sebelum menghitung koreksi rutin.'))
+  if(!Number.isFinite(level)||level<=0) return show(t('Enter a positive lab value','Masukkan hasil lab positif')+(mg?t(' and select its unit',' dan pilih satuannya'):''))
+  if(level>=(na?135:mg?0.7:3.5)) return show(t('Outside the low-level pathway','Di luar rentang kadar rendah'),t('Check the unit and lab range. High values may need urgent care.','Periksa satuan dan rentang lab. Kadar tinggi mungkin membutuhkan penanganan segera.'))
+  if(!status) return show(t('Check symptoms first','Periksa gejala dahulu'))
+  if(na) return sodium(level,rise)
+  if($('renal').value==='risk') return show(t('Review kidney function before dosing','Evaluasi fungsi ginjal sebelum menentukan dosis'),t('Seek specialist advice. Replacement may accumulate.','Konsultasikan dengan spesialis. Elektrolit dapat terakumulasi.'))
+  if(!$('renal').value||!$('oral').value) return show(t('Confirm kidney function and oral access','Pastikan fungsi ginjal dan kemampuan minum obat'))
+  if($('oral').value==='no') return show(t('Review IV treatment in hospital','Evaluasi terapi IV di rumah sakit'),t('Use the monitored local protocol.','Ikuti protokol setempat dengan pemantauan.'))
+  if(mg) return show(t('Consider oral magnesium','Pertimbangkan magnesium oral'),t('Mild deficiency. NHS SPS lists 10–24 mmol of elemental magnesium per day in divided doses. Check the amount per tablet.','Defisiensi ringan. NHS SPS mencantumkan 10–24 mmol magnesium elemental per hari dalam dosis terbagi. Periksa kandungan tiap tablet.'),'<strong>Mg ≈ '+num(level,4)+' mmol/L</strong>')
+  const goal=read('goal')
+  if(!(goal>=3.5&&goal<=5)) return show(t('Check goal (3.5–5 mEq/L)','Periksa target (3,5–5 mEq/L)'))
+  show(t('Oral potassium is preferred','Utamakan kalium oral'),t('The gap in blood potassium cannot tell you how many mEq to give. Choose a dose using the local protocol and repeat labs.','Selisih kadar kalium darah tidak menentukan dosis dalam mEq. Gunakan protokol setempat dan periksa ulang kadar kalium.'),'<strong>'+num(level)+' → '+num(goal)+' (+'+num(goal-level)+') mEq/L</strong>')
 }
+function sodium(x,rise){
+  const goal=read('goal'), kg=read('weight'), factor=+$('factor').value
 
-function resetNa() {
-  ['na-weight','na-current','na-target'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('na-gender').value = 'male';
-  document.getElementById('na-age').value    = 'adult';
-  document.getElementById('na-results').classList.add('hidden');
-  document.getElementById('na-empty').classList.remove('hidden');
+  if(!(goal>x&&goal<=145)) return show(t('Choose a higher eventual goal up to 145','Pilih target akhir yang lebih tinggi hingga 145'))
+  const change=Math.min(goal-x,rise)
+  const title=t('Proposed 24-hour goal','Usulan target 24 jam')+' · '+num(x+change)+' mEq/L'
+  const summary=num(x)+' → '+num(x+change)+' (+'+num(change)+') · '+t('Eventual goal','Target akhir')+' '+num(goal)+' mEq/L'
+  if($('baseline').value==='no') return show(t('Review the previous 24 hours','Tinjau 24 jam terakhir'),t('Include prior changes before setting a new goal.','Perhitungkan perubahan sebelumnya sebelum menetapkan target baru.'))
+  if(!(kg>=30&&kg<=250&&factor&&$('baseline').value)) return show(t('Confirm the starting point','Pastikan data awal'),t('Enter weight (30–250 kg), body water and treatment history first.','Isi berat (30–250 kg), air tubuh dan riwayat terapi dahulu.'))
+  const water=kg*factor
+  const ml=1000*water*change/(513-x-change)
+  const rounded=50*Math.floor(ml/50)
+  const predicted=(513-x)*rounded/(1000*water+rounded)
+  const comparison=rounded?rounded+' mL → ≈ +'+num(predicted)+' mEq/L':t('Below 50 mL. Do not round up.','Di bawah 50 mL. Jangan bulatkan ke atas.')
+  show(title,summary,`<details><summary>${t('Model only · if 3% saline is independently indicated','Simulasi saja · jika NaCl 3% sudah dinilai perlu')}</summary>
+    <p>${t('Confirm the cause and fluid status first. This assumes no other gains or losses. Actual correction can be faster.','Pastikan penyebab dan status cairan. Simulasi mengabaikan asupan dan kehilangan lain. Koreksi aktual bisa lebih cepat.')}</p>
+    <strong>NaCl 3% ≈ ${num(ml,1)} mL</strong>
+    <p>${t('Rounded down in 50 mL steps','Dibulatkan ke bawah per 50 mL')}<br>${comparison}</p>
+    <div class="ref">TBW ≈ ${num(water)} L · V (mL) = 1000 × TBW × ΔNa / (513 − Na₂₄)</div></details>`)
 }
-
-// ==================== HYPOKALEMIA ====================
-function calculateK(rerender=false) {
-  const curK     = parseFloat(document.getElementById('k-current').value);
-  const tgtK     = parseFloat(document.getElementById('k-target').value);
-  const weight   = parseFloat(document.getElementById('k-weight').value);
-  const context  = document.getElementById('k-context').value;
-  const cvcAvail = document.getElementById('k-cvc-avail').value === 'yes';
-
-  if (!curK || !tgtK) {
-    if (!rerender) alert(lang === 'id' ? 'Mohon isi K Saat Ini dan K Target.' : 'Please fill Current K and Target K.');
-    return;
-  }
-  if (!weight) {
-    if (!rerender) alert(lang === 'id' ? 'Mohon isi Berat Badan — diperlukan untuk rumus defisit K.' : 'Please enter Weight — required for the K deficit formula.');
-    return;
-  }
-  if (tgtK <= curK) {
-    if (!rerender) alert(lang === 'id' ? 'K Target harus lebih tinggi.' : 'Target K must be higher than Current K.');
-    return;
-  }
-
-  const delta = tgtK - curK;
-
-  // Kruse formula (Indonesian clinical standard):
-  //   K deficit (mEq) = ΔK × Weight × 0.4
-  // The 0.4 factor reflects ECF/redistribution replacement need —
-  // NOT the entire intracellular pool, which is restored over days via oral/diet.
-  const deficitRaw = delta * weight * 0.4;
-  const defMid = Math.max(25, deficitRaw);  // minimum 1 vial (25 mEq)
-
-  let sevKey, sevClass, routeKey;
-  if (curK >= 3.0)       { sevKey = 'mild';     sevClass = 'b-amber'; routeKey = 'routeOralPIV'; }
-  else if (curK >= 2.5)  { sevKey = 'moderate'; sevClass = 'b-amber'; routeKey = 'routeIVPIV';  }
-  else                   { sevKey = 'severe';   sevClass = 'b-red';   routeKey = 'routeIVCVC'; }
-
-  // CVC need
-  let cvcNeeded = false, cvcReason = '';
-  if (sevKey === 'severe')        { cvcNeeded = true; cvcReason = t('cvcReasonSevere'); }
-  else if (context === 'cardiac') { cvcNeeded = true; cvcReason = t('cvcReasonECG');    }
-
-  // ===== REGIMEN TEMPLATES =====
-  const SAFE = { mEq: 25, mL: 500, hpb: 4 };   // 1 vial KCl 25 mEq in 500 mL: 50 mEq/L, 6.25 mEq/h (Indonesian peripheral practice)
-  const STD  = { mEq: 50, mL: 500, hpb: 8 };   // 100 mEq/L, 6.25 mEq/h (single line peripheral, Indonesian standard)
-  const CVC  = { mEq: 20, mL: 100, hpb: 1 };   // 200 mEq/L, 20 mEq/h (usual CVC maximum)
-
-  // Whole bags needed: tolerate up to 10% over a bag so a tiny excess (e.g. 25.2 vs 25 mEq)
-  // does not double the dose. Minimum 1 bag.
-  const bagsFor = (deficit, bagMEq) => Math.max(1, Math.ceil(deficit / bagMEq - 0.1));
-
-  const buildSingle = (cfg, deficit) => {
-    const cycles = bagsFor(deficit, cfg.mEq);
-    const conc = (cfg.mEq / cfg.mL) * 1000;
-    const rate = cfg.mEq / cfg.hpb;
-    return {
-      orderString: `KCl ${cfg.mEq} mEq + NS ${cfg.mL} mL / ${cfg.hpb} ${t('hourShort')} (${pluralCycles(cycles)})`,
-      cycles, conc, rate,
-      totalDose: cycles * cfg.mEq,
-      totalTime: cycles * cfg.hpb
-    };
-  };
-
-  const buildDual = (cfg, deficit) => {
-    let cycles = Math.max(2, bagsFor(deficit, cfg.mEq));
-    if (cycles % 2 !== 0) cycles += 1;
-    const c1 = cycles / 2, c2 = cycles / 2;
-    const conc = (cfg.mEq / cfg.mL) * 1000;
-    const rate = cfg.mEq / cfg.hpb;
-    const combined = rate * 2;
-    return {
-      line1: `KCl ${cfg.mEq} mEq + NS ${cfg.mL} mL / ${cfg.hpb} ${t('hourShort')} (${pluralCycles(c1)})`,
-      line2: `KCl ${cfg.mEq} mEq + NS ${cfg.mL} mL / ${cfg.hpb} ${t('hourShort')} (${pluralCycles(c2)})`,
-      cycles, c1, c2, conc, rate, combined,
-      totalDose: cycles * cfg.mEq,
-      totalTime: c1 * cfg.hpb
-    };
-  };
-
-  // ===== DECIDE RECOMMENDED =====
-  let recType, recCfg, recTitleKey, recSubKey;
-  let contextBadgeKey = '';
-
-  if (sevKey === 'severe' || context === 'cardiac') {
-    if (cvcAvail) {
-      recType = 'single'; recCfg = CVC;
-      recTitleKey = 'recCVC'; recSubKey = 'recCVCSub';
-    } else {
-      const stdCycles = bagsFor(defMid, STD.mEq);
-      if (stdCycles >= 2) {
-        recType = 'dual'; recCfg = STD;
-        recTitleKey = 'recDualPIV'; recSubKey = 'recDualPIVSub';
-      } else {
-        recType = 'single'; recCfg = STD;
-        recTitleKey = 'recStdPIV'; recSubKey = 'recStdPIVSub';
-      }
-      contextBadgeKey = recType === 'dual' ? 'cvcUnavailable' : 'cvcUnavailableSingle';
-    }
-  } else if (sevKey === 'moderate') {
-    recType = 'single'; recCfg = STD;
-    recTitleKey = 'recStdPIV'; recSubKey = 'recStdPIVSub';
-  } else {
-    recType = 'single'; recCfg = SAFE;
-    recTitleKey = 'recSlowMaint'; recSubKey = 'recSlowMaintSub';
-  }
-
-  document.getElementById('k-rec-title').textContent = t(recTitleKey);
-  document.getElementById('k-rec-subtitle').textContent = t(recSubKey);
-  const ctxBadge = document.getElementById('k-rec-context-badge');
-  if (contextBadgeKey) {
-    ctxBadge.classList.remove('hidden');
-    ctxBadge.textContent = t(contextBadgeKey);
-  } else {
-    ctxBadge.classList.add('hidden');
-  }
-
-  // Store state globally for custom rate override
-  window._recState = {
-    recType, recCfg: { ...recCfg }, defMid,
-    // Mild tier: recommend ONE bag, then recheck K and repeat if still low (no blind multi-bag order).
-    effDef: (sevKey === 'mild' && recCfg === SAFE) ? Math.min(defMid, SAFE.mEq) : defMid,
-    bagsFor,
-    isCVC: (recCfg === CVC),
-    builders: { single: buildSingle, dual: buildDual }
-  };
-
-  // Initialize custom rate input to default value
-  const customInput = document.getElementById('k-custom-hpb');
-  customInput.value = recCfg.hpb;
-  customInput.dataset.default = recCfg.hpb;
-  document.getElementById('k-custom-warn').classList.add('hidden');
-
-  // Render the recommended card (using default hpb)
-  renderRecommendedRegimen(recCfg.hpb);
-
-  // ===== ALTERNATIVES =====
-  const safe = buildSingle(SAFE, defMid);
-  document.getElementById('k-alt-safe-order').textContent = safe.orderString;
-  document.getElementById('k-alt-safe-note').textContent =
-    fill(t('altSafeNote'), { rate: round(safe.rate, 1), dose: round(safe.totalDose, 0), dur: round(safe.totalTime, 1) });
-
-  const std = buildSingle(STD, defMid);
-  document.getElementById('k-alt-std-order').textContent = std.orderString;
-  document.getElementById('k-alt-std-note').textContent =
-    fill(t('altStdNote'), { rate: round(std.rate, 1), dose: round(std.totalDose, 0), dur: round(std.totalTime, 1) });
-
-  const dual = buildDual(STD, defMid);
-  document.getElementById('k-alt-dual-l1').textContent = dual.line1;
-  document.getElementById('k-alt-dual-l2').textContent = dual.line2;
-  document.getElementById('k-alt-dual-note').textContent =
-    fill(t('altDualNote'), { combined: round(dual.combined, 1), dose: round(dual.totalDose, 0), dur: round(dual.totalTime, 1) });
-
-  const cvc = buildSingle(CVC, defMid);
-  document.getElementById('k-alt-cvc-order').textContent = cvc.orderString;
-  document.getElementById('k-alt-cvc-note').textContent =
-    fill(t('altCVCNote'), { rate: round(cvc.rate, 1), dose: round(cvc.totalDose, 0), dur: round(cvc.totalTime, 1) });
-
-  // ===== ORAL =====
-  const ksrTabs = Math.ceil(defMid / 8);
-  const asparTabs = Math.ceil(defMid / 1.8);   // Aspar-K 300 mg = 1.8 mEq K (package insert)
-  document.getElementById('k-oral-ksr').textContent =
-    fill(t('oralKsrText'), { n: ksrTabs, dose: round(defMid, 0) });
-  document.getElementById('k-oral-aspar').textContent =
-    fill(t('oralAsparText'), { n: asparTabs });
-
-  // ===== SUMMARY =====
-  const badge = document.getElementById('k-severity-badge');
-  badge.className = 'badge ' + sevClass;
-  badge.textContent = `${t(sevKey)} · K ${curK}`;
-  document.getElementById('k-delta').textContent   = round(delta, 2);
-  document.getElementById('k-deficit').textContent = round(deficitRaw, 1);
-  const defNote = document.getElementById('k-deficit-note');
-  defNote.textContent = fill(t('deficitRoundNote'), { n: round(defMid, 0) });
-  defNote.classList.toggle('hidden', !(deficitRaw < defMid));
-  document.getElementById('k-route').textContent   = t(routeKey);
-
-  // DKA: insulin drives K into cells; hold insulin until K >= 3.3 mEq/L (ADA)
-  document.getElementById('k-dka-warning').classList.toggle('hidden', !(context === 'dka' && curK < 3.3));
-
-  if (cvcNeeded) {
-    document.getElementById('k-cvc-warning').classList.remove('hidden');
-    document.getElementById('k-cvc-reason').innerHTML = cvcReason + ' ' + t('cvcRateClause');
-  } else {
-    document.getElementById('k-cvc-warning').classList.add('hidden');
-  }
-
-  document.getElementById('k-empty').classList.add('hidden');
-  document.getElementById('k-results').classList.remove('hidden');
-}
-
-function resetK() {
-  ['k-current','k-weight'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('k-target').value = '4.0';
-  document.getElementById('k-context').value = 'asymptomatic';
-  document.getElementById('k-cvc-avail').value = 'no';
-  document.getElementById('k-results').classList.add('hidden');
-  document.getElementById('k-empty').classList.remove('hidden');
-}
-
-// ==================== CUSTOM K RATE OVERRIDE ====================
-function renderRecommendedRegimen(hpb) {
-  const s = window._recState;
-  if (!s) return;
-  const cfgCustom = { ...s.recCfg, hpb };
-
-  if (s.recType === 'single') {
-    document.getElementById('k-rec-single').classList.remove('hidden');
-    document.getElementById('k-rec-dual').classList.add('hidden');
-    const r = s.builders.single(cfgCustom, s.effDef);
-    document.getElementById('k-rec-order').textContent = r.orderString;
-    document.getElementById('k-rec-note').textContent =
-      fill(t('recSingleNote'), { dose: round(r.totalDose, 0), dur: round(r.totalTime, 1), conc: round(r.conc, 0), rate: round(r.rate, 1) })
-      + (s.effDef < s.defMid && s.bagsFor(s.defMid, cfgCustom.mEq) > 1
-          ? ' ' + fill(t('recRepeatNote'), { def: round(s.defMid, 0) }) : '');
-    document.getElementById('k-rec-conc').textContent = round(r.conc, 0);
-    document.getElementById('k-rec-rate').textContent = round(r.rate, 1);
-    document.getElementById('k-rec-duration').textContent = round(r.totalTime, 1);
-    document.getElementById('k-ans-order').textContent = r.orderString;
-    document.getElementById('k-ans-effect').textContent = fill(t('ansKEffect'), {
-      dose: round(r.totalDose, 0), dur: round(r.totalTime, 1), rate: round(r.rate, 1),
-      route: t(s.isCVC ? 'routeCentral' : 'routePeripheral') });
-  } else {
-    document.getElementById('k-rec-single').classList.add('hidden');
-    document.getElementById('k-rec-dual').classList.remove('hidden');
-    const r = s.builders.dual(cfgCustom, s.effDef);
-    document.getElementById('k-rec-line1').textContent = r.line1;
-    document.getElementById('k-rec-line2').textContent = r.line2;
-    document.getElementById('k-rec-dual-note').textContent =
-      fill(t('recDualNote'), { combined: round(r.combined, 1), rate: round(r.rate, 1) });
-    document.getElementById('k-rec-conc').textContent = round(r.conc, 0);
-    document.getElementById('k-rec-rate').textContent = round(r.combined, 1);
-    document.getElementById('k-rec-duration').textContent = round(r.totalTime, 1);
-    document.getElementById('k-ans-order').textContent = `${t('line')} 1: ${r.line1}\n${t('line')} 2: ${r.line2}`;
-    document.getElementById('k-ans-effect').textContent = fill(t('ansKEffect'), {
-      dose: round(r.totalDose, 0), dur: round(r.totalTime, 1), rate: round(r.combined, 1),
-      route: t('routeTwoPeripheral') });
-  }
-
-  // Validation warning for the custom rate
-  const warnEl = document.getElementById('k-custom-warn');
-  const ratePerLine = cfgCustom.mEq / hpb;
-  const flowMLh    = cfgCustom.mL / hpb;
-  const totalTime  = s.recType === 'dual'
-    ? (s.bagsFor(s.effDef, cfgCustom.mEq) / 2) * hpb
-    : s.bagsFor(s.effDef, cfgCustom.mEq) * hpb;
-  const defaultHpb = parseInt(document.getElementById('k-custom-hpb').dataset.default, 10);
-
-  // Only warn when not using default
-  if (hpb !== defaultHpb) {
-    warnEl.classList.remove('hidden');
-    if (s.isCVC && ratePerLine > 20) {
-      // CVC: usual maximum 20 mEq/h
-      warnEl.style.color = 'var(--crit-ink)';
-      warnEl.textContent = fill(t('customWarnCVC'), { minH: Math.ceil(cfgCustom.mEq / 20) });
-    } else if (!s.isCVC && s.recType === 'dual' && ratePerLine * 2 > 10) {
-      // Dual peripheral lines: the patient receives the COMBINED rate
-      warnEl.style.color = 'var(--crit-ink)';
-      warnEl.textContent = fill(t('customWarnDual'), { combined: round(ratePerLine * 2, 1), minH: Math.ceil(cfgCustom.mEq * 2 / 10) });
-    } else if (!s.isCVC && ratePerLine > 10) {
-      // Single PIV: warn if rate would exceed 10 mEq/h
-      const minH = Math.ceil(cfgCustom.mEq / 10);
-      warnEl.style.color = 'var(--crit-ink)';
-      warnEl.textContent = fill(t('customWarnFast'), { minH });
-    } else {
-      warnEl.style.color = 'var(--caut)';
-      warnEl.textContent = fill(t('customWarnSlow'), {
-        h: hpb,
-        flow: round(flowMLh, 1),
-        rate: round(ratePerLine, 2),
-        total: round(totalTime, 1)
-      });
-    }
-  } else {
-    warnEl.classList.add('hidden');
-  }
-}
-
-function applyCustomRate() {
-  const input = document.getElementById('k-custom-hpb');
-  const val = parseInt(input.value, 10);
-  // Only re-render if value is currently a valid number — do NOT touch input.value here
-  if (!isNaN(val) && val >= 1 && val <= 48) {
-    renderRecommendedRegimen(val);
-  }
-}
-
-function clampCustomRate() {
-  // Called on blur/change — now safe to clamp and write back
-  const input = document.getElementById('k-custom-hpb');
-  let val = parseInt(input.value, 10);
-  if (isNaN(val) || val < 1) val = 1;
-  if (val > 48) val = 48;
-  input.value = val;
-  renderRecommendedRegimen(val);
-}
-
-function resetCustomRate() {
-  const input = document.getElementById('k-custom-hpb');
-  const def = parseInt(input.dataset.default, 10);
-  input.value = def;
-  renderRecommendedRegimen(def);
-}
-
-// Wire up live updates
-document.getElementById('k-custom-hpb').addEventListener('input',  applyCustomRate);
-document.getElementById('k-custom-hpb').addEventListener('blur',   clampCustomRate);
-document.getElementById('k-custom-hpb').addEventListener('change', clampCustomRate);
-
-
-// ==================== VISUAL LAYER (no clinical logic) ====================
-// Fill each bag label's graduation scale: safe 24h volume as a share of the full-deficit volume.
-const _num = (id) => parseFloat((document.getElementById(id).textContent || '').replace(/,/g, ''));
-function updateGauges() {
-  [['nacl3-gauge','nacl3-vol24','nacl3-volume'], ['ns-gauge','ns-vol24','ns-volume']].forEach(([g, part, whole]) => {
-    const el = document.getElementById(g);
-    const p = _num(part), w = _num(whole);
-    const f = (isFinite(p) && isFinite(w) && w > 0) ? Math.min(1, Math.max(0, p / w)) : 0;
-    el.style.setProperty('--fill', f.toFixed(3));
-    el.querySelector('.pct').textContent = f ? Math.round(f * 100) + '%' : '—';
-  });
-}
-const _calculateNa = calculateNa;
-calculateNa = function (rerender) { _calculateNa(rerender); updateGauges(); };
-const _switchTab = switchTab;
-switchTab = function (tab) {
-  _switchTab(tab);
-  document.body.dataset.calc = tab;
-  syncThemeColor();
-};
-// Manual light/dark switch, remembered on this device; defaults to light.
-function syncThemeColor() {
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = getComputedStyle(document.body).getPropertyValue('--shell').trim() || '#0b6378';
-}
-function applyTheme(theme) {
-  const dark = theme === 'dark';
-  if (dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
-  const btn = document.getElementById('theme-btn');
-  const label = dark ? (lang === 'id' ? 'Mode terang' : 'Light mode') : (lang === 'id' ? 'Mode gelap' : 'Dark mode');
-  btn.setAttribute('aria-pressed', String(dark)); btn.title = label; btn.setAttribute('aria-label', label);
-  syncThemeColor();
-}
-function toggleTheme() {
-  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  try { localStorage.setItem('ec-theme', next); } catch (e) {}
-  applyTheme(next);
-}
-document.getElementById('app-version').textContent = 'v' + (self.APP_VERSION || '');
-
-const _setLang = setLang;
-setLang = function (l) { _setLang(l); if (document.getElementById('theme-btn')) applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'); };
-
-setLang('en');
-applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-
+$('inputs').oninput=update
+$('inputs').onsubmit=e=>e.preventDefault()
+render()
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}))
 }
 </script>
-
 </body>
 </html>

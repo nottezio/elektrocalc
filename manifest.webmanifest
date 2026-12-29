@@ -1,7 +1,7 @@
 {
   "name": "ElektroCalc · Electrolyte Correction",
   "short_name": "ElektroCalc",
-  "description": "Na⁺ and K⁺ correction orders for ED and ward use.",
+  "description": "Adult electrolyte reference · Na⁺, K⁺ and Mg²⁺",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
