@@ -317,6 +317,25 @@ body[data-calc=mg]{--accent:var(--iso);--shell:#176344;--accent-tint:var(--ok-ti
 #result summary{cursor:pointer;font-weight:600}
 #inputs .btn{width:100%}
 @media(max-width:480px){.metrics div{padding:8px}.metrics b{font-size:15px}.answer{padding:12px}}
+#inputs .sheet-head{margin:0 0 4px}
+#inputs .lbl{font-size:14px}
+#inputs .pair{align-items:end}
+#inputs details{border-top:1px solid var(--rule);padding-top:10px}
+#inputs summary{cursor:pointer;font-weight:600;color:var(--accent)}
+#inputs details[open] summary{margin-bottom:12px}
+#inputs [hidden],#breakdown[hidden]{display:none}
+#result h2{color:var(--ink)}
+#result .order-text{font-size:clamp(18px,2vw,23px);border-bottom:1px solid var(--rule);padding-bottom:12px}
+#result .sheet-head{flex-wrap:wrap}
+#breakdown .metrics{margin-bottom:0;gap:0;border:0;border-left:1px solid var(--rule);border-top:1px solid var(--rule)}
+#breakdown .metrics div{background:var(--paper)}
+#breakdown .metrics b{font-size:18px;color:var(--ink)}
+#breakdown p{margin-top:12px;color:var(--ink-2)}
+@media(min-width:720px){#breakdown .six{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.longname{display:none}}
+@media(min-width:621px){.shortname{display:none}}
+#tab-mg.tab-active{color:var(--accent)}
+#inputs .pair:has(>div[hidden]){grid-template-columns:1fr}
 </style>
 </head>
 <body data-calc="na">
@@ -353,6 +372,7 @@ body[data-calc=mg]{--accent:var(--iso);--shell:#176344;--accent-tint:var(--ok-ti
     <form class="sheet pad fields" id="inputs" autocomplete="off"></form>
     <div class="fields">
       <section class="answer" aria-live="polite" id="result"></section>
+      <section class="sheet pad" id="breakdown" hidden></section>
       <div class="sheet pad" id="notes"></div>
       <p class="ref" id="scope"></p>
     </div>
@@ -384,10 +404,12 @@ function themeLabel(){
 }
 function openHelp(){ $('help').showModal() }
 function setLang(l){
+  const expanded=$('inputs').querySelector('details').open
   const values = new FormData($('inputs'))
   lang=l
   render()
   for(const [key,v] of values) $(key).value=v
+  $('inputs').querySelector('details').open=expanded
   update()
 }
 function field(id,label,control){
@@ -408,13 +430,14 @@ function render(){
   $('version').textContent=self.APP_VERSION
   for(const l of ['en','id']) $('lang-'+l).classList.toggle('active',lang===l)
   const names={na:t('Sodium','Natrium')+' · Na⁺',k:t('Potassium','Kalium')+' · K⁺',mg:'Magnesium · Mg²⁺'}
-  $('tabs').innerHTML=Object.entries(names).map(([k,v])=>`<button id="tab-${k}" aria-pressed="${tab===k}" class="tab tab-${tab===k?'active':'inactive'}" onclick="if(tab!=='${k}'){tab='${k}';render()}">${v}</button>`).join('')
+  const longNames={na:t('Hyponatremia · Na⁺ Correction','Hiponatremia · Koreksi Na⁺'),k:t('Hypokalemia · K⁺ Correction','Hipokalemia · Koreksi K⁺'),mg:t('Hypomagnesemia · Mg²⁺ Correction','Hipomagnesemia · Koreksi Mg²⁺')}
+  $('tabs').innerHTML=Object.entries(names).map(([k,v])=>`<button id="tab-${k}" aria-pressed="${tab===k}" class="tab tab-${tab===k?'active':'inactive'}" onclick="if(tab!=='${k}'){tab='${k}';render()}"><span class="shortname">${v}</span><span class="longname">${longNames[k]}</span></button>`).join('')
   const na=tab==='na', mg=tab==='mg'
   const choose=['',t('Choose…','Pilih…')]
-  let fields=entry('current',t('Current level','Kadar saat ini')+(mg?'':' (mEq/L)'),na?118:mg?0.55:2.9)
+  let fields=entry('current',t('Current ','Kadar ')+(na?'Na':mg?'Mg':'K')+(mg?'':' (mEq/L)'),na?118:mg?0.55:2.9)
   if(mg) fields+=select('unit',t('Lab unit','Satuan lab'),[choose,['mmol','mmol/L'],['mg','mg/dL'],['meq','mEq/L']])
   const danger=na?t('Seizures or reduced consciousness','Kejang atau kesadaran menurun'):t('ECG changes, arrhythmia or severe symptoms','Perubahan EKG, aritmia, atau gejala berat')
-  fields+=select('status',t('Clinical assessment','Penilaian klinis'),[choose,['urgent',na?t('Severe symptoms','Gejala berat'):t('ECG / severe · stable BP','EKG / berat · TD stabil')],['stable',t('Stable, no symptoms','Stabil, tanpa gejala')],['unstable',t('Unstable / resuscitation','Tidak stabil / resusitasi')],['other',t('Other symptoms or uncertain','Gejala lain atau belum pasti')]])
+  fields+=select('status',t('Clinical Context','Konteks Klinis'),[choose,['urgent',na?t('Severe symptoms','Gejala berat'):t('ECG / severe · stable BP','EKG / berat · TD stabil')],['stable',t('Stable, no symptoms','Stabil, tanpa gejala')],['unstable',t('Unstable / resuscitation','Tidak stabil / resusitasi')],['other',t('Other symptoms or uncertain','Gejala lain atau belum pasti')]])
   fields+='<div class="ref">'+danger+' → '+t('urgent assessment','evaluasi segera')+'</div>'
   if(na){
     fields+=entry('goal',t('Eventual goal (mEq/L)','Target akhir (mEq/L)'),135,135)
@@ -423,9 +446,9 @@ function render(){
       +select('factor',t('Estimated body water','Perkiraan air tubuh'),[choose,['0.6',t('Adult male','Pria dewasa')+' · 60%'],['0.5',t('Adult female / older male','Wanita dewasa / pria lansia')+' · 50%'],['0.45',t('Older female','Wanita lansia')+' · 45%']])
       +select('baseline',t('Before any correction in the last 24 h?','Belum ada koreksi dalam 24 jam terakhir?'),[choose,['yes',t('Yes, confirmed hypotonic','Ya, hipotonik terkonfirmasi')],['no',t('No or uncertain','Tidak atau belum pasti')]])
   } else {
-    if(!mg) fields+=entry('goal',t('Goal (mEq/L)','Target (mEq/L)'),4,4)
+    if(!mg) fields+=entry('goal','Target K (mEq/L)',4,4)
     fields+=select('renal',t('Kidney function and urine output','Fungsi ginjal dan produksi urine'),[choose,['ok',t('Both normal','Keduanya normal')],['risk',t('Impaired or uncertain','Terganggu atau belum pasti')]])
-      +select('oral',t('Can take oral treatment?','Bisa menerima obat oral?'),[choose,['yes',t('Yes','Ya')],['no',t('No','Tidak')]])
+      +select('oral',t('Oral tolerated?','Toleransi oral?'),[choose,['yes',t('Yes','Ya')],['no',t('No','Tidak')]])
   }
   const yes=['yes',t('Yes','Ya')], no=['no',t('No / unknown','Tidak / belum pasti')]
   if(na){
@@ -437,21 +460,48 @@ function render(){
   }else{
     fields+='<div class="pair">'+entry('weight',t('Weight (kg)','Berat (kg)'),60)+entry('egfr','eGFR (mL/min/1.73 m²)',90)+'</div>'
     if(!mg) fields+=entry('mag',t('Mg (mg/dL, optional)','Mg (mg/dL, opsional)'),2)
-    fields+=entry('prior',t('Already given in 24 h','Sudah diberikan dalam 24 jam')+(mg?' (g MgSO₄)':' (mEq K⁺)'),0)
+    fields+=entry('prior',t('Last 24 h total','Total 24 jam terakhir')+(mg?' (g MgSO₄)':' (mEq K⁺)'),0)
       +select('line',t('IV access','Akses IV'),[choose,['piv','Peripheral IV'],['cvc','Central IV'],['none',t('None','Tidak ada')]])
-      +select('fluid',t('Can tolerate infusion volume?','Volume infus dapat ditoleransi?'),[choose,yes,no])
+      +select('fluid',t('Volume tolerated?','Toleransi cairan?'),[choose,yes,no])
     if(mg) fields+=select('stock',t('MgSO₄ stock (w/v)','Sediaan MgSO₄ (b/v)'),[choose,...[10,20,40,50].map(v=>[v,v+'%'])])
   }
   if(!na)fields+=select('duration',t('Routine IV duration · where eligible','Durasi IV rutin · bila sesuai'),[['auto',t('Protocol default','Standar protokol')],...(mg?[4,6,8,12,24]:[2,3,4]).map(h=>[h,h+' h'])])
-  $('inputs').innerHTML='<h2 class="h2">'+t('Patient details','Data pasien')+'</h2>'+fields+'<div class="pair"><button class="btn btn-primary" type="submit">'+t('Calculate','Hitung')+'</button><button class="btn btn-ghost" type="button" onclick="render()">'+t('Clear patient','Reset')+'</button></div>'
+  $('inputs').innerHTML='<h2 class="h2">'+t('Patient Inputs','Data Pasien')+'</h2>'+fields+'<div class="pair"><button class="btn btn-primary" type="submit">'+t('Calculate','Hitung')+'</button><button class="btn btn-ghost" type="button" onclick="render()">'+'Reset'+'</button></div>'
+  arrangeInputs(na,mg)
   $('scope').innerHTML=t('Adult reference examples · Not independently clinically validated. Verify protocol, preparation and pump settings before use.','Contoh referensi dewasa · Belum divalidasi klinis secara independen. Verifikasi protokol, sediaan dan pengaturan pompa sebelum digunakan.')+' <button type="button" style="color:inherit;text-decoration:underline;background:none;border:none" onclick="openHelp()">'+t('Sources','Referensi')+'</button>'
   update()
+}
+function arrangeInputs(na,mg){
+  const form=$('inputs')
+  const head=form.querySelector('h2'), actions=form.lastElementChild, warning=form.querySelector('.ref')
+  const row=(...ids)=>{
+    const box=document.createElement('div')
+    box.className='pair'
+    for(const id of ids)box.append($(id).parentElement)
+    return box
+  }
+  const first=row('current',mg?'unit':'goal')
+  const weight=na?$('weight').parentElement:$('weight').parentElement.parentElement
+  const status=$('status').parentElement
+  const more=document.createElement('details')
+  more.innerHTML='<summary>'+t('Optional settings','Pengaturan opsional')+'</summary><div class="fields"></div>'
+  for(const key of na?['glucose']:mg?['duration']:['mag','duration'])more.lastChild.append($(key).parentElement)
+  const main=na?[$('rise').parentElement,$('factor').parentElement,$('baseline').parentElement,
+    $('indicated').parentElement,row('course','volume'),$('ods').parentElement]:
+    [$('renal').parentElement,row('prior','oral'),row('line','fluid'),...(mg?[$('stock').parentElement]:[])]
+  const header=document.createElement('div')
+  header.className='sheet-head'
+  header.innerHTML='<span class="step">'+t('Step 1','Langkah 1')+'</span>'
+  header.prepend(head)
+  form.replaceChildren(header,first,weight,status,warning,...main,more,actions)
 }
 function read(id){
   const s=$(id).value.trim()
   return /^\d+(?:[.,]\d+)?$/.test(s)?Number(s.replace(',','.')):NaN
 }
 function show(title,body='',extra=''){
+  $('breakdown').hidden=true
+  $('breakdown').replaceChildren()
   $('result').innerHTML='<h2 class="h2">'+title+'</h2>'+(body?'<p>'+body+'</p>':'')+extra
 }
 function update(){
@@ -468,6 +518,26 @@ function update(){
   const emergency=status==='urgent'
   const alert=emergency||status==='unstable'||(x>0&&(na?x<=105:mg?x<0.5:x<=2.5))
   $('inputs').querySelector('.ref').classList.toggle('flag',alert)
+  const warning=$('inputs').querySelector('.ref')
+  warning.hidden=!alert
+  if(alert)warning.textContent=emergency||status==='unstable'?t('Urgent · monitor immediately','Segera lakukan pemantauan'):t('Critical level · urgent review','Kadar kritis · evaluasi segera')
+  if(!na){
+    const needsOral=status==='stable'&&x>0&&(mg?x>=0.5:x>2.5)
+    const needsIV=emergency||status==='stable'&&x>0&&(!needsOral||$('oral').value==='no')
+    $('oral').parentElement.hidden=!needsOral
+    $('line').closest('.pair').hidden=!needsIV
+    if(mg)$('stock').parentElement.hidden=!needsIV
+    const adjustable=needsIV&&!emergency&&(!mg||x<0.6)
+    if(!adjustable)$('duration').value='auto'
+    $('duration').parentElement.hidden=!adjustable
+    $('inputs').querySelector('details').hidden=mg&&!adjustable
+  }else{
+    const model=!emergency&&$('indicated').value==='yes'&&x<130
+    $('course').closest('.pair').hidden=!model
+    $('ods').parentElement.hidden=!model
+    $('factor').parentElement.hidden=emergency
+    $('rise').parentElement.hidden=emergency
+  }
   const flag=alert?'<p class="flag">'+t('Urgent · monitored hospital care now','Segera · penanganan di rumah sakit dengan pemantauan')+'</p>':''
   const label=mg?'Mg²⁺':na?'Na⁺':'K⁺'
   const valid=Number.isFinite(x)&&x>0
@@ -477,6 +547,7 @@ function update(){
   const heading=valid&&x<high?value+' · '+grade:value
   const pause=msg=>show(heading,'',flag+'<p>'+msg+'</p>'+refs())
   if(status==='unstable')return pause(t('Activate emergency response. Routine replacement is inappropriate during resuscitation.','Aktifkan tim resusitasi. Regimen rutin tidak berlaku saat resusitasi.'))
+  if(!raw&&!$('current').value&&!alert)return show(t('Awaiting Inputs','Menunggu Data'),t('Enter the current level and clinical context to start.','Masukkan kadar saat ini dan konteks klinis.'))
   if(!valid)return pause(t('Enter a positive serum concentration and confirm units.','Masukkan kadar serum positif dan pastikan satuan.'))
   if(x>=high)return pause(t('Outside the low electrolyte pathway. Check for elevated levels.','Di luar rentang defisiensi. Periksa kemungkinan kadar tinggi.'))
   if(raw>=1000||x< (na?80:mg?0.05:1))return pause(t('Critical or implausible value. Verify units and obtain urgent clinical assessment.','Nilai kritis atau tidak wajar. Periksa satuan dan segera evaluasi klinis.'))
@@ -545,12 +616,27 @@ function refs(){
   return '<small>'+sources[tab].map(([label,url])=>'<a target="_blank" rel="noopener" href="'+url+'">'+label+'</a>').join(' · ')+'</small>'
 }
 function finish(title,flag,note,grid,body){
-  show(title,'',flag+'<p>'+note+'</p>'+grid+'<p>'+body+'</p>'+refs()+
+  const data=document.createElement('div')
+  data.innerHTML=grid
+  const values=Array.from(data.querySelectorAll('b'),b=>b.textContent)
+  const model=tab==='na'&&values.length===4
+  const oral=values[0]==='PO'
+  const line=model?'NaCl 3% · '+values[1]+' / 24 h':oral?values[1]+' PO · '+values[2]:
+    values[0]+(tab==='na'?' ':' · NaCl '+num(0.9)+'% · ')+values[1]+' / '+values[4]
+  const heading=model?t('Volume model','Simulasi volume'):t('What to give','Terapi')
+  const sub=model?t('Mean rate','Rata-rata')+' · '+values[3]:oral?t('Daily total','Total harian')+' · '+values[3]:
+    values[2]+' · '+values[5]+' · '+values[3]
+  show('','','<div class="sheet-head"><h2 class="h2">'+heading+'</h2><span class="badge b-amber">'+title+'</span></div>'+flag+
+    '<div class="order-text">'+line+'</div><p><b>'+sub+'</b></p><p>'+body+'</p>'+refs()+
     '<button type="button" class="btn btn-ghost" id="copy">'+t('Copy clinical summary','Salin ringkasan klinis')+'</button>')
+  $('result').querySelector('h2:empty')?.remove()
+  $('breakdown').hidden=false
+  $('breakdown').innerHTML='<h2 class="h2">'+t('How this was calculated','Rincian perhitungan')+'</h2><p>'+note+'</p>'+grid
+  if(values.length===6)$('breakdown').querySelector('.metrics').classList.add('six')
   $('copy').onclick=async e=>{
     const button=e.currentTarget
     try{
-      await navigator.clipboard.writeText('ElektroCalc v2.0 · '+$('scope').innerText+'\n'+$('result').innerText.split(button.innerText)[0]+'\n'+$('notes').innerText)
+      await navigator.clipboard.writeText('ElektroCalc v2.0 · '+$('scope').innerText+'\n'+$('result').innerText.split(button.innerText)[0]+'\n'+$('breakdown').innerText+'\n'+$('notes').innerText)
       button.textContent=t('Copied','Tersalin')
     }catch{button.textContent=t('Clipboard unavailable','Papan klip tidak tersedia')}
   }
